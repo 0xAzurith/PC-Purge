@@ -26,12 +26,9 @@ namespace PCPurge
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
             if (a.Length > 1 && a[0] == "log") { var sw = new StreamWriter(a[1], false, new System.Text.UTF8Encoding(true)) { AutoFlush = true }; Console.SetOut(sw); }
-            string lz = Path.Combine(Path.GetTempPath(), "pcpurge-lizenz-" + Guid.NewGuid().ToString("N"));
-            Lizenz.OrdnerLokal = Path.Combine(lz, "l"); Lizenz.OrdnerRoaming = Path.Combine(lz, "r"); Lizenz.Laden();
-            AppDomain.CurrentDomain.ProcessExit += (s, e) => { if (Directory.Exists(lz)) Directory.Delete(lz, true); };
             if (a.Length > 2 && a[0] == "scan") { Echt(a[1], a.Skip(2).ToArray()); return 0; }
             if (a.Length > 1 && a[0] == "bilder") { Bilder(a[1]); return 0; }
-            SchutzTests(); BefehlTests(); SummenTests(); OrdnerTests(); SignaturTests(); OberflaecheTest(); LizenzTests(); SpracheTests(); BereinigungTests(); if (Rechte.IstAdmin) AdminTests();
+            SchutzTests(); BefehlTests(); SummenTests(); OrdnerTests(); SignaturTests(); OberflaecheTest(); SpracheTests(); BereinigungTests(); if (Rechte.IstAdmin) AdminTests();
             Console.WriteLine(anzahl + " Prüfungen, " + fehler + " Fehler");
             return fehler == 0 ? 0 : 1;
         }
@@ -262,54 +259,6 @@ namespace PCPurge
             h.Fenster.Close();
         }
 
-        // ---- Lizenz ----
-        static void LizenzLeeren() { foreach (var o in new[] { Lizenz.OrdnerLokal, Lizenz.OrdnerRoaming }) if (Directory.Exists(o)) Directory.Delete(o, true); }
-        /// <summary>Stellt den Zustand so her, als wäre der erste Start vor "tage" Tagen gewesen.</summary>
-        static void Zeitreise(double tage)
-        {
-            LizenzLeeren(); Lizenz.Jetzt = () => DateTime.UtcNow.AddDays(-tage); Lizenz.Laden(); Lizenz.Jetzt = () => DateTime.UtcNow; Lizenz.Laden();
-        }
-        static string TestSchluessel(System.Security.Cryptography.CngKey k, byte kennung = 1)
-        {
-            var d = new byte[9]; new Random().NextBytes(d); d[0] = kennung;
-            using (var e = new System.Security.Cryptography.ECDsaCng(k) { HashAlgorithm = System.Security.Cryptography.CngAlgorithm.Sha256 }) return "PCP-" + Convert.ToBase64String(d.Concat(e.SignData(d)).ToArray()).TrimEnd((char)61).Replace("+", "-").Replace("/", "_");
-        }
-
-        static void LizenzTests()
-        {
-            string echt = Lizenz.OeffentlicherSchluessel;
-            try
-            {
-                Zeitreise(0); Pruefe(Lizenz.Aktiv && Lizenz.Resttage == 30 && !Lizenz.Vollversion, "erster Start: 30 Tage");
-                Zeitreise(1.5); Pruefe(Lizenz.Resttage == 29, "Tag 2: " + Lizenz.Resttage);
-                Zeitreise(29.5); Pruefe(Lizenz.Aktiv && Lizenz.Resttage == 1, "letzter Tag: " + Lizenz.Resttage);
-                Zeitreise(30.01); Pruefe(!Lizenz.Aktiv && Lizenz.Resttage == 0, "nach 30 Tagen gesperrt");
-                Lizenz.Jetzt = () => DateTime.UtcNow.AddDays(-25); Lizenz.Laden(); Pruefe(!Lizenz.Aktiv, "Uhr zurückstellen hilft nicht"); Lizenz.Jetzt = () => DateTime.UtcNow;
-                foreach (var o in new[] { Lizenz.OrdnerLokal, Lizenz.OrdnerRoaming }) { Zeitreise(40); Directory.Delete(o, true); Lizenz.Laden(); Pruefe(!Lizenz.Aktiv, "eine gelöschte Datei hilft nicht"); }
-                Zeitreise(0); foreach (var o in new[] { Lizenz.OrdnerLokal, Lizenz.OrdnerRoaming }) File.WriteAllText(Path.Combine(o, "trial.txt"), "1|2|x"); Lizenz.Laden(); Pruefe(!Lizenz.Aktiv, "veränderte Dateien");
-
-                // Gesperrt: nur noch einfacher Datenmüll und Defender
-                Zeitreise(40);
-                Func<Kategorie, Risiko, Massnahme, bool> frei = (k, r, m) => Lizenz.Frei(new Fund { Kategorie = k, Risiko = r, Art = m });
-                Pruefe(frei(Kategorie.A, Risiko.Sicher, Massnahme.Loeschen) && frei(Kategorie.C, Risiko.Verdaechtig, Massnahme.DefenderPruefung), "bleibt frei");
-                Pruefe(!frei(Kategorie.A, Risiko.Pruefen, Massnahme.Loeschen) && !frei(Kategorie.A, Risiko.Sicher, Massnahme.System) && !frei(Kategorie.F, Risiko.Sicher, Massnahme.Einstellung) && !frei(Kategorie.D, Risiko.Sicher, Massnahme.AppEntfernen) && !frei(Kategorie.B, Risiko.Sicher, Massnahme.Loeschen), "ist gesperrt");
-                string t = Path.Combine(Path.GetTempPath(), "pcpurge-test-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(t);
-                try { bool lief = false; var erg = Laufe(t, false, Tat(l => lief = true)); Pruefe(!lief && erg.Posten[0].Text.De == "nur in der Vollversion", "Sperre gilt auch im Kern"); } finally { Directory.Delete(t, true); }
-
-                // Schlüssel (mit eigenem Testschlüsselpaar)
-                using (var k = System.Security.Cryptography.CngKey.Create(System.Security.Cryptography.CngAlgorithm.ECDsaP256))
-                {
-                    string s = TestSchluessel(k); Pruefe(!Lizenz.Aktiviere(s), "fremd signierter Schlüssel");
-                    Lizenz.OeffentlicherSchluessel = Convert.ToBase64String(k.Export(System.Security.Cryptography.CngKeyBlobFormat.EccPublicBlob));
-                    foreach (var f in new[] { null, "", "PCP-", "PCP-abc", "quatsch", s.Substring(0, s.Length - 4), "PCP-" + new string((char)65, 98), s.Substring(0, 10) + (s[10] == (char)65 ? "B" : "A") + s.Substring(11), TestSchluessel(k, 2), "PCP-ä€" }) Pruefe(!Lizenz.Aktiviere(f) && !Lizenz.Aktiv, "falscher Schlüssel: " + f);
-                    Pruefe(Lizenz.Aktiviere("  " + s.Substring(0, 40) + "\r\n " + s.Substring(40) + " ") && Lizenz.Vollversion && Lizenz.Aktiv, "echter Schlüssel, auch mit Umbruch");
-                    Lizenz.Laden(); Pruefe(Lizenz.Vollversion && frei(Kategorie.F, Risiko.Sicher, Massnahme.Einstellung), "Freischaltung bleibt nach Neustart");
-                    Lizenz.OeffentlicherSchluessel = echt; Lizenz.Laden(); Pruefe(!Lizenz.Vollversion, "Schlüssel gilt nur für dieses Programm");
-                }
-            }
-            finally { Lizenz.OeffentlicherSchluessel = echt; Lizenz.Jetzt = () => DateTime.UtcNow; Zeitreise(0); }
-        }
-
         // ---- Sprache ----
         static void Zeige(Window w, double breite, double hoehe)
         {
@@ -380,7 +329,6 @@ namespace PCPurge
                     string text = e.Text().ToString(); Pruefe(text.Contains(en ? "FREE SPACE" : "FREIER SPEICHER") && text.Contains(en ? "1 done,  0 partly done,  1 skipped" : "1 erledigt,  0 teilweise erledigt,  1 übersprungen"), "Abschlussbericht übersetzt: " + text);
                     if (en) foreach (var s in new[] { plan, text }) Pruefe(!System.Text.RegularExpressions.Regex.IsMatch(s, "[äöüÄÖÜß„]"), "deutscher Rest im Bericht: " + s);
                     var d = h.TextFenster(L.T("Bereinigung bestätigen", "Confirm cleanup"), plan, "x.txt", L.T("Jetzt bereinigen", "Clean now"), L.T("Ich habe die 12 mit „Prüfen“ oder „Verdächtig“ markierten Punkte geprüft.", "I have checked the 12 items marked “Review” or “Suspicious”.")); Zeige(d, 860, 600); PruefeTexte(d, en, "Dialog"); d.Close();
-                    foreach (var tag in new[] { 0, 99 }) { Zeitreise(tag); h.LizenzAnzeige(); Seite(h, 0); PruefeTexte(h.Fenster, en, "Lizenz " + tag); var li = h.LizenzFenster(); Zeige(li, 600, 500); PruefeTexte(li, en, "Lizenzfenster " + tag); li.Close(); } Zeitreise(0);
                     var q = h.FrageFenster("x", "x", 0, new[] { L.T("Als Administrator neu starten", "Restart as administrator"), L.T("Ohne Wiederherstellungspunkt bereinigen", "Clean without restore point"), L.T("Abbrechen", "Cancel") }, n => { }); Zeige(q, 720, 200); PruefeTexte(q, en, "Frage"); q.Close();
                 }
                 h.Fenster.Close();
@@ -436,8 +384,6 @@ namespace PCPurge
                 Waehle(h, en); string s = en ? "-en.png" : "-de.png"; var namen = new[] { "overview", "storage", "bloatware", "security" };
                 for (int i = 0; i < 4; i++) { Seite(h, i); Bild(h.Fenster, Path.Combine(ziel, namen[i] + s)); }
                 var d = h.TextFenster(L.T("Bereinigung bestätigen", "Confirm cleanup"), Vorschau.Text(f.Where(q => q.Gewaehlt).ToList()), "x.txt", L.T("Jetzt bereinigen", "Clean now")); Zeige(d, 860, 600); Bild(d, Path.Combine(ziel, "confirm" + s)); d.Close();
-                var lf = h.LizenzFenster(); Zeige(lf, 600, 500); Bild(lf, Path.Combine(ziel, "license" + s)); lf.Close();
-                Zeitreise(99); h.LizenzAnzeige(); Seite(h, 0); Bild(h.Fenster, Path.Combine(ziel, "expired" + s)); lf = h.LizenzFenster(); Zeige(lf, 600, 500); Bild(lf, Path.Combine(ziel, "license-expired" + s)); lf.Close(); Zeitreise(0); h.LizenzAnzeige();
                 var fr = h.FrageFenster("x", L.T("PC-Purge läuft ohne Administratorrechte.", "PC-Purge is running without administrator rights."), 0, new[] { L.T("Als Administrator neu starten", "Restart as administrator"), L.T("Ohne Wiederherstellungspunkt bereinigen", "Clean without restore point"), L.T("Abbrechen", "Cancel") }, n => { }); Zeige(fr, 720, 200); Bild(fr, Path.Combine(ziel, "question" + s)); fr.Close();
             }
             h.Fenster.Close(); File.Delete(Sprache.Datei);

@@ -4,7 +4,8 @@
   <p><b>A small, careful Windows cleaner: it shows you everything first and only touches what you confirm.</b></p>
   <p>Windows 10/11 · English & German · single EXE under 1 MB · nothing to install</p>
   <p><a href="https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe"><b>Download PC-Purge.exe</b></a> · <a href="https://0xazurith.github.io/PC-Purge/">Website</a></p>
-  <p>Free for 30 days, then €10 once for the full version</p>
+  <p>Free forever · no ads, no account, no locked features</p>
+  <p>Like it? <a href="https://buymeacoffee.com/0xazurith">☕ Buy me a coffee</a></p>
 </div>
 
 ![Overview](docs/overview-en.png)
@@ -62,18 +63,11 @@ Switch between **English and German** at any time with the toggle in the top rig
 
 The EXE is not code-signed, so Windows SmartScreen may show a warning.
 
-## Trial and license
+## Free for good
 
-| | First 30 days | After the trial | With license |
-|---|:---:|:---:|:---:|
-| Scan and reports | ✔ | ✔ | ✔ |
-| Scan folders with Defender | ✔ | ✔ | ✔ |
-| Delete junk files marked `Safe` | ✔ | ✔ | ✔ |
-| Advanced cleanup, bloatware, startup, registry, optimization | ✔ | – | ✔ |
+PC-Purge is freeware. Every feature is free, permanently and without restrictions. There are no ads and no account, and the app sends no telemetry.
 
-The full version costs **€10 once, no subscription**. Enter your license key under **Activate license**.
-
-The trial and license check works offline. PC-Purge has no account, no telemetry and sends no personal data.
+If PC-Purge helped you, you are welcome to [buy me a coffee ☕](https://buymeacoffee.com/0xazurith). It is entirely voluntary and unlocks nothing: you already have everything.
 
 ## Build from source
 
@@ -92,6 +86,6 @@ The result is `build\PC-Purge.exe`; `-Test` also runs the automated tests. The b
 | `src/UI` | User interface |
 | `tests` | Automated tests and screenshot generator |
 
-PC-Purge is source-available, not open source. See [LICENSE.md](LICENSE.md).
+PC-Purge is freeware with public source code. See [LICENSE.md](LICENSE.md) for the terms.
 
 Code and comments are in German. Folders you trust, such as your own unsigned builds, are listed in `Vertrauen` in `src/Kern/Schutz.cs`.

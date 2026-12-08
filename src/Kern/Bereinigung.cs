@@ -15,10 +15,10 @@ namespace PCPurge
     // Nur in dieser Datei darf PC-Purge etwas löschen oder verändern (bauen.ps1 prüft das).
 
     public enum Ausgang { Erledigt, Teilweise, Uebersprungen }
-    public class Ueberspringen : Exception { public Ueberspringen(string grund) : base(grund) { } }
-    public class SicherungFehlgeschlagen : Exception { public SicherungFehlgeschlagen(string grund) : base(grund) { } }
+    public class Ueberspringen : Exception { public readonly Txt Text; public Ueberspringen(Txt grund) : base(grund.ToString()) { Text = grund; } }
+    public class SicherungFehlgeschlagen : Exception { public SicherungFehlgeschlagen(Txt grund) : base(grund.ToString()) { } }
 
-    public class Posten { public Fund Fund; public Ausgang Ausgang; public string Text; }
+    public class Posten { public Fund Fund; public Ausgang Ausgang; public Txt Text; }
 
     public class LaufErgebnis
     {
@@ -26,27 +26,28 @@ namespace PCPurge
         public readonly Dictionary<string, long> Vorher = new Dictionary<string, long>(), Nachher = new Dictionary<string, long>();
         public string Ordner, Protokoll; public bool Punkt, Abgebrochen; public int DateienUebersprungen;
         public int Anzahl(Ausgang a) { return Posten.Count(p => p.Ausgang == a); }
+        public static Txt Name(Ausgang a) { return a == Ausgang.Erledigt ? L.T("ERLEDIGT", "DONE") : a == Ausgang.Teilweise ? L.T("TEILWEISE ERLEDIGT", "PARTLY DONE") : L.T("ÜBERSPRUNGEN", "SKIPPED"); }
 
         public string Text()
         {
-            var z = new List<string> { Abgebrochen ? "Die Bereinigung wurde angehalten." : "Die Bereinigung ist abgeschlossen.", "", "FREIER SPEICHER" };
+            var z = new List<Txt> { Abgebrochen ? L.T("Die Bereinigung wurde angehalten.", "The cleanup was stopped.") : L.T("Die Bereinigung ist abgeschlossen.", "The cleanup is complete."), "", L.T("FREIER SPEICHER", "FREE SPACE") };
             foreach (var l in Vorher.Keys.Where(Nachher.ContainsKey))
             {
                 long d = Nachher[l] - Vorher[l];
-                z.Add("   " + l.TrimEnd('\\') + "  vorher " + Format.Bytes(Vorher[l]) + "  →  nachher " + Format.Bytes(Nachher[l]) + (Math.Abs(d) >= 1 << 20 ? "   (" + (d > 0 ? "+" : "−") + Format.Bytes(Math.Abs(d)) + ")" : ""));
+                z.Add("   " + l.TrimEnd('\\') + L.T("  vorher ", "  before ") + Format.Bytes(Vorher[l]) + L.T("  →  nachher ", "  →  after ") + Format.Bytes(Nachher[l]) + (Math.Abs(d) >= 1 << 20 ? "   (" + (d > 0 ? "+" : "−") + Format.Bytes(Math.Abs(d)) + ")" : ""));
             }
-            z.Add(""); z.Add("ERGEBNIS");
-            z.Add("   " + Anzahl(Ausgang.Erledigt) + " erledigt,  " + Anzahl(Ausgang.Teilweise) + " teilweise erledigt,  " + Anzahl(Ausgang.Uebersprungen) + " übersprungen");
-            if (DateienUebersprungen > 0) z.Add("   " + DateienUebersprungen + " Dateien waren gesperrt oder geschützt und blieben unangetastet.");
+            z.Add(""); z.Add(L.T("ERGEBNIS", "RESULT"));
+            z.Add("   " + Anzahl(Ausgang.Erledigt) + L.T(" erledigt,  ", " done,  ") + Anzahl(Ausgang.Teilweise) + L.T(" teilweise erledigt,  ", " partly done,  ") + Anzahl(Ausgang.Uebersprungen) + L.T(" übersprungen", " skipped"));
+            if (DateienUebersprungen > 0) z.Add("   " + DateienUebersprungen + L.T(" Dateien waren gesperrt oder geschützt und blieben unangetastet.", " files were locked or protected and left untouched."));
             foreach (var a in new[] { Ausgang.Erledigt, Ausgang.Teilweise, Ausgang.Uebersprungen })
             {
                 if (Anzahl(a) == 0) continue;
-                z.Add(""); z.Add(a == Ausgang.Erledigt ? "ERLEDIGT" : a == Ausgang.Teilweise ? "TEILWEISE ERLEDIGT" : "ÜBERSPRUNGEN");
-                foreach (var p in Posten.Where(p => p.Ausgang == a)) z.Add("   • " + p.Fund.Titel + (p.Text != "" ? ": " + p.Text : ""));
+                z.Add(""); z.Add(Name(a));
+                foreach (var p in Posten.Where(p => p.Ausgang == a)) z.Add("   • " + p.Fund.Titel + (p.Text.Leer ? "" : ": " + p.Text));
             }
-            z.Add(""); z.Add("SICHERUNG");
-            z.Add("   Wiederherstellungspunkt: " + (Punkt ? "erstellt" : "nicht erstellt"));
-            z.Add("   Registry-Sicherung und Protokoll: " + Ordner);
+            z.Add(""); z.Add(L.T("SICHERUNG", "BACKUP"));
+            z.Add(L.T("   Wiederherstellungspunkt: ", "   Restore point: ") + (Punkt ? L.T("erstellt", "created") : L.T("nicht erstellt", "not created")));
+            z.Add(L.T("   Registry-Sicherung und Protokoll: ", "   Registry backup and log: ") + Ordner);
             return string.Join(Environment.NewLine, z);
         }
     }
@@ -58,38 +59,38 @@ namespace PCPurge
 
         /// <param name="ohnePunktWeiter">Wird gefragt, wenn kein Wiederherstellungspunkt möglich ist (Grund → weitermachen?).</param>
         /// <param name="mitPunkt">Nur für Tests abschaltbar.</param>
-        public static LaufErgebnis Starte(IList<Fund> auswahl, CancellationToken abbruch, Action<string> status, Func<string, bool> ohnePunktWeiter, bool mitPunkt = true)
+        public static LaufErgebnis Starte(IList<Fund> auswahl, CancellationToken abbruch, Action<Txt> status, Func<string, bool> ohnePunktWeiter, bool mitPunkt = true)
         {
-            if (!Benutzer.IstAngemeldeter()) throw new SicherungFehlgeschlagen("PC-Purge läuft unter einem anderen Benutzerkonto als dem angemeldeten. Bitte mit dem eigenen Konto starten.");
+            if (!Benutzer.IstAngemeldeter()) throw new SicherungFehlgeschlagen(L.T("PC-Purge läuft unter einem anderen Benutzerkonto als dem angemeldeten. Bitte mit dem eigenen Konto starten.", "PC-Purge is running under a different user account than the one signed in. Please start it with your own account."));
             var e = new LaufErgebnis();
             Platz(e.Vorher);
-            status("Registry wird gesichert");
+            status(L.T("Registry wird gesichert", "Backing up the registry"));
             e.Ordner = Sicherung.OrdnerAnlegen(BackupWurzel);
-            e.Protokoll = Path.Combine(e.Ordner, "Protokoll.txt");
+            e.Protokoll = Path.Combine(e.Ordner, L.T("Protokoll.txt", "Log.txt").ToString());
             using (var log = new StreamWriter(e.Protokoll, false, new UTF8Encoding(true)) { AutoFlush = true })
             {
                 var l = new Lauf(e, log, abbruch);
-                l.Log("PC-Purge " + Hauptfenster.Version + ", Administrator: " + (Rechte.IstAdmin ? "ja" : "nein"));
+                l.Log("PC-Purge " + Hauptfenster.Version + ", Administrator: " + (Rechte.IstAdmin ? L.T("ja", "yes") : L.T("nein", "no")));
                 Sicherung.Registry(e.Ordner, l.Log);
                 abbruch.ThrowIfCancellationRequested();
                 if (mitPunkt)
                 {
-                    status("Wiederherstellungspunkt wird erstellt (kann eine Minute dauern)");
-                    string grund = null;
-                    if (!Rechte.IstAdmin) grund = "Dafür sind Administratorrechte nötig.";
-                    else try { Sicherung.Punkt(); e.Punkt = true; l.Log("Wiederherstellungspunkt erstellt"); } catch (Exception ex) { grund = ex.Message; }
+                    status(L.T("Wiederherstellungspunkt wird erstellt (kann eine Minute dauern)", "Creating a restore point (may take a minute)"));
+                    Txt grund = null;
+                    if (!Rechte.IstAdmin) grund = L.T("Dafür sind Administratorrechte nötig.", "This requires administrator rights.");
+                    else try { Sicherung.Punkt(); e.Punkt = true; l.Log(L.T("Wiederherstellungspunkt erstellt", "Restore point created")); } catch (Exception ex) { grund = ex.Message; }
                     if (grund != null)
                     {
-                        l.Log("Kein Wiederherstellungspunkt: " + grund);
-                        if (!ohnePunktWeiter(grund)) { l.Log("Vom Benutzer abgebrochen, nichts verändert"); throw new OperationCanceledException(); }
+                        l.Log(L.T("Kein Wiederherstellungspunkt: ", "No restore point: ") + grund);
+                        if (!ohnePunktWeiter(grund.ToString())) { l.Log(L.T("Vom Benutzer abgebrochen, nichts verändert", "Cancelled by the user, nothing changed")); throw new OperationCanceledException(); }
                     }
                 }
                 foreach (var f in auswahl)
                 {
-                    if (abbruch.IsCancellationRequested) { e.Abgebrochen = true; e.Posten.Add(new Posten { Fund = f, Ausgang = Ausgang.Uebersprungen, Text = "nicht mehr ausgeführt" }); continue; }
-                    status("Bereinige " + (e.Posten.Count + 1) + " von " + auswahl.Count + ": " + f.Titel);
+                    if (abbruch.IsCancellationRequested) { e.Abgebrochen = true; e.Posten.Add(new Posten { Fund = f, Ausgang = Ausgang.Uebersprungen, Text = L.T("nicht mehr ausgeführt", "not run") }); continue; }
+                    status(L.T("Bereinige ", "Cleaning ") + (e.Posten.Count + 1) + L.T(" von ", " of ") + auswahl.Count + ": " + f.Titel);
                     var p = l.Ausfuehren(f); e.Posten.Add(p);
-                    l.Log(p.Ausgang.ToString().ToUpperInvariant() + "  " + f.Titel + "  " + p.Text);
+                    l.Log(LaufErgebnis.Name(p.Ausgang) + "  " + f.Titel + "  " + p.Text);
                 }
                 if (abbruch.IsCancellationRequested) e.Abgebrochen = true;
                 e.DateienUebersprungen = l.Gesperrt;
@@ -142,10 +143,10 @@ namespace PCPurge
             {
                 string p = Path.Combine(wurzel, DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss"));
                 Directory.CreateDirectory(p);
-                for (var d = new DirectoryInfo(p); d.Parent != null; d = d.Parent) if ((d.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("Der Sicherungsordner ist umgeleitet.");
+                for (var d = new DirectoryInfo(p); d.Parent != null; d = d.Parent) if ((d.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException((L.T("Der Sicherungsordner ist umgeleitet.", "The backup folder is redirected.")).ToString());
                 return p;
             }
-            catch (Exception ex) { throw new SicherungFehlgeschlagen("Der Sicherungsordner ließ sich nicht anlegen: " + ex.Message); }
+            catch (Exception ex) { throw new SicherungFehlgeschlagen(L.T("Der Sicherungsordner ließ sich nicht anlegen: ", "The backup folder could not be created: ") + ex.Message); }
         }
 
         static bool Vorhanden(string k)
@@ -154,16 +155,16 @@ namespace PCPurge
             catch (System.Security.SecurityException) { return true; }
         }
 
-        public static void Registry(string ordner, Action<string> log)
+        public static void Registry(string ordner, Action<Txt> log)
         {
             foreach (var k in pflicht.Where(Vorhanden))
             {
                 string datei = Path.Combine(ordner, Regex.Replace(k.Replace("SOFTWARE\\WOW6432Node", "32Bit").Replace(@"Microsoft\Windows\CurrentVersion\", "").Replace("Local Settings\\", ""), @"[\\ ]+", "_") + ".reg");
                 int code; string aus = Befehl.Lesen(Orte.W(@"System32\reg.exe"), "export \"" + k + "\" \"" + datei + "\" /y", CancellationToken.None, 120, out code);
                 bool ok = code == 0 && File.Exists(datei) && new FileInfo(datei).Length > 0;
-                log((ok ? "Gesichert: " : "NICHT gesichert: ") + k);
+                log((ok ? L.T("Gesichert: ", "Backed up: ") : L.T("NICHT gesichert: ", "NOT backed up: ")) + k);
                 // Dienste lassen sich ohne Admin nicht ändern, dann ist eine Lücke dort unkritisch
-                if (!ok && (Rechte.IstAdmin || !k.StartsWith("HKLM"))) throw new SicherungFehlgeschlagen("Die Registry-Sicherung ist fehlgeschlagen (" + k + "). Es wurde nichts verändert.\n" + aus.Trim());
+                if (!ok && (Rechte.IstAdmin || !k.StartsWith("HKLM"))) throw new SicherungFehlgeschlagen(L.T("Die Registry-Sicherung ist fehlgeschlagen (", "The registry backup failed (") + k + L.T("). Es wurde nichts verändert.\n", "). Nothing was changed.\n") + aus.Trim());
             }
         }
 
@@ -186,12 +187,12 @@ namespace PCPurge
                 using (var c = new ManagementClass(@"root\default:SystemRestore"))
                 {
                     uint r = Convert.ToUInt32(c.InvokeMethod("Enable", new object[] { Orte.SystemLaufwerk }));
-                    if (r != 0) throw new Exception("Der Computerschutz ließ sich nicht einschalten (Code " + r + ").");
-                    r = Convert.ToUInt32(c.InvokeMethod("CreateRestorePoint", new object[] { "Vor PC-Purge Bereinigung", 12, 100 }));
-                    if (r != 0) throw new Exception("Windows konnte keinen Wiederherstellungspunkt erstellen (Code " + r + ").");
+                    if (r != 0) throw new Exception((L.T("Der Computerschutz ließ sich nicht einschalten (Code ", "System Protection could not be turned on (code ") + r + ").").ToString());
+                    r = Convert.ToUInt32(c.InvokeMethod("CreateRestorePoint", new object[] { L.T("Vor PC-Purge Bereinigung", "Before PC-Purge cleanup").ToString(), 12, 100 }));
+                    if (r != 0) throw new Exception((L.T("Windows konnte keinen Wiederherstellungspunkt erstellen (Code ", "Windows could not create a restore point (code ") + r + ").").ToString());
                 }
                 for (int i = 0; i < 30; i++) { if (Punkte().Except(vorher).Any()) return; Thread.Sleep(1000); }
-                throw new Exception("Der Wiederherstellungspunkt ist nicht auffindbar.");
+                throw new Exception((L.T("Der Wiederherstellungspunkt ist nicht auffindbar.", "The restore point could not be found.")).ToString());
             }
             finally
             {
@@ -207,19 +208,21 @@ namespace PCPurge
         [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)] static extern uint GetFinalPathNameByHandleW(Microsoft.Win32.SafeHandles.SafeFileHandle h, StringBuilder s, uint n, uint f);
         [DllImport("kernel32", SetLastError = true)] static extern bool SetFileInformationByHandle(Microsoft.Win32.SafeHandles.SafeFileHandle h, int k, ref int d, int n);
 
+        public static readonly Txt NichtLeer = L.T("Ordner nicht leer", "folder not empty");
+
         /// <summary>Liefert null bei Erfolg, sonst den Grund.</summary>
-        public static string Loesche(string pfad)
+        public static Txt Loesche(string pfad)
         {
             using (var h = CreateFileW(@"\\?\" + pfad, 0x00110080, 7, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero))
             {
-                if (h.IsInvalid) { int f = Marshal.GetLastWin32Error(); return f == 2 || f == 3 ? null : f == 32 ? "in Benutzung" : f == 5 ? "Zugriff verweigert" : "Fehler " + f; }
+                if (h.IsInvalid) { int f = Marshal.GetLastWin32Error(); return f == 2 || f == 3 ? null : f == 32 ? L.T("in Benutzung", "in use") : f == 5 ? L.T("Zugriff verweigert", "access denied") : L.T("Fehler ", "error ") + f; }
                 var sb = new StringBuilder(33000);
                 uint n = GetFinalPathNameByHandleW(h, sb, (uint)sb.Capacity, 0);
-                if (n == 0 || !string.Equals(sb.ToString(), @"\\?\" + pfad, StringComparison.OrdinalIgnoreCase)) return "Pfad ist umgeleitet";
+                if (n == 0 || !string.Equals(sb.ToString(), @"\\?\" + pfad, StringComparison.OrdinalIgnoreCase)) return L.T("Pfad ist umgeleitet", "path is redirected");
                 int ex = 0x13; if (SetFileInformationByHandle(h, 21, ref ex, 4)) return null;   // auch schreibgeschützte
                 int an = 1; if (SetFileInformationByHandle(h, 4, ref an, 1)) return null;
                 int e = Marshal.GetLastWin32Error();
-                return e == 32 || e == 1224 || e == 5 ? "in Benutzung oder geschützt" : e == 145 ? "Ordner nicht leer" : "Fehler " + e;
+                return e == 32 || e == 1224 || e == 5 ? L.T("in Benutzung oder geschützt", "in use or protected") : e == 145 ? NichtLeer : L.T("Fehler ", "error ") + e;
             }
         }
     }
@@ -232,7 +235,7 @@ namespace PCPurge
         long geloescht; int weg, stehen;
 
         public Lauf(LaufErgebnis e, TextWriter log, CancellationToken abbruch) { this.e = e; this.log = log; this.abbruch = abbruch; }
-        public void Log(string t) { log.WriteLine(t == "" ? "" : DateTime.Now.ToString("HH:mm:ss") + "  " + t); }
+        public void Log(Txt t) { log.WriteLine(t.Leer ? "" : DateTime.Now.ToString("HH:mm:ss") + "  " + t.ToString()); }
 
         public Posten Ausfuehren(Fund f)
         {
@@ -240,36 +243,36 @@ namespace PCPurge
             var p = new Posten { Fund = f, Text = "" };
             try
             {
-                if (!f.Waehlbar || f.Tun == null) throw new Ueberspringen("nicht ausführbar");
+                if (!f.Waehlbar || f.Tun == null) throw new Ueberspringen(L.T("nicht ausführbar", "cannot be run"));
                 Log("START  " + f.Titel + "  |  " + f.Aktion + "  |  " + f.Pfad);
                 f.Tun(this);
                 p.Ausgang = stehen > 0 ? (weg > 0 ? Ausgang.Teilweise : Ausgang.Uebersprungen) : Ausgang.Erledigt;
-                p.Text = geloescht > 0 ? Format.Bytes(geloescht) + " gelöscht" : "";
-                if (stehen > 0) p.Text += (p.Text != "" ? ", " : "") + stehen + " gesperrte oder geschützte Dateien/Ordner übersprungen";
-                if (p.Text == "" && hinweis != null) p.Text = hinweis;
+                p.Text = geloescht > 0 ? Format.Bytes(geloescht) + L.T(" gelöscht", " deleted") : "";
+                if (stehen > 0) p.Text += (p.Text.Leer ? "" : ", ") + stehen + L.T(" gesperrte oder geschützte Dateien/Ordner übersprungen", " locked or protected files/folders skipped");
+                if (p.Text.Leer && hinweis != null) p.Text = hinweis;
             }
-            catch (Ueberspringen ex) { p.Ausgang = weg > 0 ? Ausgang.Teilweise : Ausgang.Uebersprungen; p.Text = ex.Message; }
-            catch (OperationCanceledException) { p.Ausgang = weg > 0 ? Ausgang.Teilweise : Ausgang.Uebersprungen; p.Text = "angehalten"; }
+            catch (Ueberspringen ex) { p.Ausgang = weg > 0 ? Ausgang.Teilweise : Ausgang.Uebersprungen; p.Text = ex.Text; }
+            catch (OperationCanceledException) { p.Ausgang = weg > 0 ? Ausgang.Teilweise : Ausgang.Uebersprungen; p.Text = L.T("angehalten", "stopped"); }
             catch (Exception ex)
             {
                 bool rechte = ex is UnauthorizedAccessException || ex is System.Security.SecurityException;
                 p.Ausgang = weg > 0 ? Ausgang.Teilweise : Ausgang.Uebersprungen;
-                p.Text = rechte ? "Zugriff verweigert" + (Rechte.IstAdmin ? "" : ", bitte als Administrator starten") : ex.Message.Trim();
+                p.Text = rechte ? L.T("Zugriff verweigert", "access denied") + (Rechte.IstAdmin ? "" : L.T(", bitte als Administrator starten", ", please start as administrator")) : ex.Message.Trim();
             }
             Gesperrt += stehen; hinweis = null;
             return p;
         }
-        string hinweis;
+        Txt hinweis;
 
-        void NurAdmin() { if (!Rechte.IstAdmin) throw new Ueberspringen("braucht Administratorrechte"); }
+        void NurAdmin() { if (!Rechte.IstAdmin) throw new Ueberspringen(L.T("braucht Administratorrechte", "requires administrator rights")); }
 
         // ---- Dateien ----
         public void Loeschen(Fund f)
         {
-            if (f.Pfade.Count == 0) throw new Ueberspringen("kein Ziel");
-            foreach (var p in f.Pfade) { string g = Schutz.SperrGrund(p); if (g != null) throw new Ueberspringen("geschützt: " + g); }
+            if (f.Pfade.Count == 0) throw new Ueberspringen(L.T("kein Ziel", "no target"));
+            foreach (var p in f.Pfade) { Txt g = Schutz.SperrGrund(p); if (g != null) throw new Ueberspringen(L.T("geschützt: ", "protected: ") + g); }
             foreach (var n in f.Prozesse)
-                if (System.Diagnostics.Process.GetProcesses().Any(q => Regex.IsMatch(q.ProcessName, "^(" + n + ")$", RegexOptions.IgnoreCase))) throw new Ueberspringen("Programm ist noch geöffnet, bitte vorher schließen");
+                if (System.Diagnostics.Process.GetProcesses().Any(q => Regex.IsMatch(q.ProcessName, "^(" + n + ")$", RegexOptions.IgnoreCase))) throw new Ueberspringen(L.T("Programm ist noch geöffnet, bitte vorher schließen", "program is still open, please close it first"));
             if (f.VorherSichern) foreach (var p in f.Pfade) Kopie(p);
             foreach (var p in f.Pfade.Select(p => Path.GetFullPath(p).TrimEnd('\\')))
             {
@@ -280,22 +283,22 @@ namespace PCPurge
 
         void Datei(string p, long groesse)
         {
-            string g = SicheresLoeschen.Loesche(p);
+            Txt g = SicheresLoeschen.Loesche(p);
             if (g == null) { weg++; geloescht += groesse; } else Stehen(p, g);
         }
-        void Ordnerchen(string p) { string g = SicheresLoeschen.Loesche(p); if (g == null) weg++; else if (g != "Ordner nicht leer") Stehen(p, g); }
-        void Stehen(string p, string g) { stehen++; if (Gesperrt + stehen <= 500) Log("   übersprungen (" + g + "): " + p); }
+        void Ordnerchen(string p) { Txt g = SicheresLoeschen.Loesche(p); if (g == null) weg++; else if (g != SicheresLoeschen.NichtLeer) Stehen(p, g); }
+        void Stehen(string p, Txt g) { stehen++; if (Gesperrt + stehen <= 500) Log(L.T("   übersprungen (", "   skipped (") + g + "): " + p); }
 
         void Inhalt(string ordner, DateTime? alt)
         {
             abbruch.ThrowIfCancellationRequested();
             var liste = Ordner.Eintraege(ordner);
-            if (liste == null) { Stehen(ordner, "nicht lesbar"); return; }
+            if (liste == null) { Stehen(ordner, L.T("nicht lesbar", "not readable")); return; }
             foreach (var x in liste)
             {
                 abbruch.ThrowIfCancellationRequested();
                 string p = ordner + "\\" + x.Name;
-                if (x.Verknuepfung) { Stehen(p, "Verknüpfung"); continue; }
+                if (x.Verknuepfung) { Stehen(p, L.T("Verknüpfung", "link")); continue; }
                 if (x.IstOrdner) { Inhalt(p, alt); if (!alt.HasValue || x.Zeit <= alt.Value) Ordnerchen(p); }
                 else if (!alt.HasValue || x.Zeit <= alt.Value) Datei(p, x.Groesse);
             }
@@ -306,7 +309,7 @@ namespace PCPurge
         {
             if (!Directory.Exists(quelle)) return;
             var m = Ordner.Messen(quelle, abbruch);
-            if (m.Unvollstaendig) throw new Ueberspringen("Sicherung nicht möglich: Ordner nicht vollständig lesbar");
+            if (m.Unvollstaendig) throw new Ueberspringen(L.T("Sicherung nicht möglich: Ordner nicht vollständig lesbar", "backup not possible: folder not fully readable"));
             string wurzel = e.Ordner;
             if (m.Groesse > 500L << 20)
             {
@@ -314,23 +317,23 @@ namespace PCPurge
                 var d = DriveInfo.GetDrives().Where(q => q.DriveType == DriveType.Fixed && q.IsReady).OrderByDescending(q => q.AvailableFreeSpace).First();
                 if (!Orte.Gleich(d.Name, Path.GetPathRoot(e.Ordner))) wurzel = Sicherung.OrdnerAnlegen(d.Name + "PC-Purge_Backup");
             }
-            if (new DriveInfo(Path.GetPathRoot(wurzel)).AvailableFreeSpace < m.Groesse + (2L << 30)) throw new Ueberspringen("zu wenig Platz für die Sicherung (" + Format.Bytes(m.Groesse) + ")");
+            if (new DriveInfo(Path.GetPathRoot(wurzel)).AvailableFreeSpace < m.Groesse + (2L << 30)) throw new Ueberspringen(L.T("zu wenig Platz für die Sicherung (", "not enough space for the backup (") + Format.Bytes(m.Groesse) + ")");
             string ziel = Path.Combine(wurzel, "Ordner", quelle.Replace(":", ""));
             try { KopiereBaum(quelle, ziel); }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { throw new Ueberspringen("Sicherung fehlgeschlagen: " + ex.Message.Trim()); }
+            catch (Exception ex) { throw new Ueberspringen(L.T("Sicherung fehlgeschlagen: ", "backup failed: ") + ex.Message.Trim()); }
             var k = Ordner.Messen(ziel, abbruch);
-            if (k.Unvollstaendig || k.Groesse != m.Groesse || k.Dateien != m.Dateien) throw new Ueberspringen("Sicherung unvollständig");
-            Log("   Gesichert nach " + ziel); hinweis = "Daten gesichert nach " + ziel;
+            if (k.Unvollstaendig || k.Groesse != m.Groesse || k.Dateien != m.Dateien) throw new Ueberspringen(L.T("Sicherung unvollständig", "backup incomplete"));
+            Log(L.T("   Gesichert nach ", "   Backed up to ") + ziel); hinweis = L.T("Daten gesichert nach ", "data backed up to ") + ziel;
         }
         void KopiereBaum(string von, string nach)
         {
             abbruch.ThrowIfCancellationRequested();
             Directory.CreateDirectory(nach);
-            var liste = Ordner.Eintraege(von); if (liste == null) throw new IOException("nicht lesbar: " + von);
+            var liste = Ordner.Eintraege(von); if (liste == null) throw new IOException((L.T("nicht lesbar: ", "not readable: ") + von).ToString());
             foreach (var x in liste)
             {
-                if (x.Verknuepfung || x.NurCloud) throw new IOException("enthält Verknüpfungen oder Cloud-Dateien");
+                if (x.Verknuepfung || x.NurCloud) throw new IOException((L.T("enthält Verknüpfungen oder Cloud-Dateien", "contains links or cloud files")).ToString());
                 if (x.IstOrdner) KopiereBaum(Path.Combine(von, x.Name), Path.Combine(nach, x.Name));
                 else File.Copy(Path.Combine(von, x.Name), Path.Combine(nach, x.Name), false);
             }
@@ -341,7 +344,7 @@ namespace PCPurge
         {
             long v = Papierkorb.Groesse(laufwerk);
             int r = SHEmptyRecycleBinW(IntPtr.Zero, laufwerk, 7);
-            if (r != 0 && Papierkorb.Groesse(laufwerk) > 0) throw new Ueberspringen("Papierkorb ließ sich nicht leeren (Code " + r.ToString("X") + ")");
+            if (r != 0 && Papierkorb.Groesse(laufwerk) > 0) throw new Ueberspringen(L.T("Papierkorb ließ sich nicht leeren (Code ", "Recycle Bin could not be emptied (code ") + r.ToString("X") + ")");
             geloescht = v;
         }
 
@@ -350,29 +353,29 @@ namespace PCPurge
         public void UninstallEintrag(Programm p)
         {
             var m = Regex.Match(p.Schluessel, @"^HKEY_(LOCAL_MACHINE|CURRENT_USER)\\(.+)\\([^\\]+)$");
-            if (!m.Success || !(m.Groups[2].Value.Equals(UN, StringComparison.OrdinalIgnoreCase) || m.Groups[2].Value.Equals(UN32, StringComparison.OrdinalIgnoreCase))) throw new Ueberspringen("unerwarteter Registry-Pfad");
-            if (!Befehl.FehltSicher(Befehl.ExePfad(p.Deinstall))) throw new Ueberspringen("das Programm ist wieder vorhanden");
+            if (!m.Success || !(m.Groups[2].Value.Equals(UN, StringComparison.OrdinalIgnoreCase) || m.Groups[2].Value.Equals(UN32, StringComparison.OrdinalIgnoreCase))) throw new Ueberspringen(L.T("unerwarteter Registry-Pfad", "unexpected registry path"));
+            if (!Befehl.FehltSicher(Befehl.ExePfad(p.Deinstall))) throw new Ueberspringen(L.T("das Programm ist wieder vorhanden", "the program is present again"));
             using (var k = (m.Groups[1].Value == "LOCAL_MACHINE" ? Registry.LocalMachine : Registry.CurrentUser).OpenSubKey(m.Groups[2].Value, true)) k.DeleteSubKeyTree(m.Groups[3].Value, false);
         }
 
         public void TotenStartEntfernen(Startbefehl s)
         {
-            if (!Befehl.FehltSicher(s.Exe)) throw new Ueberspringen("das Programm ist wieder vorhanden");
+            if (!Befehl.FehltSicher(s.Exe)) throw new Ueberspringen(L.T("das Programm ist wieder vorhanden", "the program is present again"));
             if (s.Datei != null)
             {
                 File.Copy(s.Datei, Path.Combine(e.Ordner, "Autostart_" + Path.GetFileName(s.Datei)), true);
-                string g = SicheresLoeschen.Loesche(s.Datei); if (g != null) throw new Ueberspringen(g); return;
+                Txt g = SicheresLoeschen.Loesche(s.Datei); if (g != null) throw new Ueberspringen(g); return;
             }
             using (var k = s.Wurzel.OpenSubKey(s.Schluessel, true))
             {
-                if (Convert.ToString(k.GetValue(s.Wert)) != s.Befehl) throw new Ueberspringen("Eintrag hat sich geändert");
+                if (Convert.ToString(k.GetValue(s.Wert)) != s.Befehl) throw new Ueberspringen(L.T("Eintrag hat sich geändert", "the entry has changed"));
                 k.DeleteValue(s.Wert, false);
             }
         }
 
         public void StartAusschalten(Startbefehl s)
         {
-            if (s.Art == null) throw new Ueberspringen("lässt sich nicht ausschalten");
+            if (s.Art == null) throw new Ueberspringen(L.T("lässt sich nicht ausschalten", "cannot be turned off"));
             var b = new byte[12]; b[0] = 3; Array.Copy(BitConverter.GetBytes(DateTime.Now.ToFileTime()), 0, b, 4, 8);
             using (var k = s.Wurzel.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\" + s.Art)) k.SetValue(s.Datei != null ? Path.GetFileName(s.Datei) : s.Wert, b, RegistryValueKind.Binary);
         }
@@ -381,43 +384,43 @@ namespace PCPurge
         {
             using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\" + familie + "\\" + aufgabe, true))
             {
-                if (k == null) throw new Ueberspringen("Eintrag nicht mehr vorhanden");
-                Log("   alt: State=" + k.GetValue("State")); k.SetValue("State", 1, RegistryValueKind.DWord);
+                if (k == null) throw new Ueberspringen(L.T("Eintrag nicht mehr vorhanden", "the entry no longer exists"));
+                Log(L.T("   alt: State=", "   old: State=") + k.GetValue("State")); k.SetValue("State", 1, RegistryValueKind.DWord);
             }
         }
 
         public void WertAufNull(string schluessel, string[] werte)
         {
             using (var k = Registry.CurrentUser.CreateSubKey(schluessel))
-                foreach (var w in werte) { Log("   alt: " + w + "=" + (k.GetValue(w) ?? "(fehlte)")); k.SetValue(w, 0, RegistryValueKind.DWord); }
+                foreach (var w in werte) { Log(L.T("   alt: ", "   old: ") + w + "=" + (k.GetValue(w) ?? L.T("(fehlte)", "(missing)"))); k.SetValue(w, 0, RegistryValueKind.DWord); }
         }
 
         public void ProxyAus()
         {
             using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings", true))
             {
-                Log("   alt: ProxyEnable=" + k.GetValue("ProxyEnable") + " ProxyServer=" + k.GetValue("ProxyServer") + " AutoConfigURL=" + k.GetValue("AutoConfigURL"));
+                Log(L.T("   alt: ProxyEnable=", "   old: ProxyEnable=") + k.GetValue("ProxyEnable") + " ProxyServer=" + k.GetValue("ProxyServer") + " AutoConfigURL=" + k.GetValue("AutoConfigURL"));
                 k.SetValue("ProxyEnable", 0, RegistryValueKind.DWord); k.DeleteValue("AutoConfigURL", false);
             }
         }
 
         public void RichtlinieEntfernen(RegistryKey wurzel, string schluessel, string wert)
         {
-            if (!schluessel.StartsWith(@"SOFTWARE\Policies\") || !schluessel.EndsWith(@"\ExtensionInstallForcelist")) throw new Ueberspringen("unerwarteter Registry-Pfad");
-            using (var k = wurzel.OpenSubKey(schluessel, true)) { Log("   alt: " + k.GetValue(wert)); k.DeleteValue(wert, false); }
+            if (!schluessel.StartsWith(@"SOFTWARE\Policies\") || !schluessel.EndsWith(@"\ExtensionInstallForcelist")) throw new Ueberspringen(L.T("unerwarteter Registry-Pfad", "unexpected registry path"));
+            using (var k = wurzel.OpenSubKey(schluessel, true)) { Log(L.T("   alt: ", "   old: ") + k.GetValue(wert)); k.DeleteValue(wert, false); }
         }
 
         // ---- Dienste, Aufgaben, Apps, System ----
         public void DienstStart(string name, string modus)
         {
-            if (Schutz.DienstGeschuetzt(name)) throw new Ueberspringen("geschützter Dienst");
+            if (Schutz.DienstGeschuetzt(name)) throw new Ueberspringen(L.T("geschützter Dienst", "protected service"));
             NurAdmin();
             using (var o = new ManagementObject("Win32_Service.Name=\"" + name.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""))
             {
-                o.Get(); Log("   alt: " + o["StartMode"]);
+                o.Get(); Log(L.T("   alt: ", "   old: ") + o["StartMode"]);
                 uint r = Convert.ToUInt32(o.InvokeMethod("ChangeStartMode", new object[] { modus }));
-                if (r != 0) throw new Ueberspringen("Windows lehnt die Änderung ab (Code " + r + ")");
-                o.Get(); if (Convert.ToString(o["StartMode"]) != modus) throw new Ueberspringen("Änderung wurde nicht übernommen");
+                if (r != 0) throw new Ueberspringen(L.T("Windows lehnt die Änderung ab (Code ", "Windows rejected the change (code ") + r + ")");
+                o.Get(); if (Convert.ToString(o["StartMode"]) != modus) throw new Ueberspringen(L.T("Änderung wurde nicht übernommen", "the change was not applied"));
                 // Laufende Dienste enden spätestens beim Neustart; abgeschaltete gleich anhalten
                 if (modus == "Disabled" && Convert.ToString(o["State"]) == "Running") try { o.InvokeMethod("StopService", null); } catch (ManagementException) { }
             }
@@ -427,7 +430,7 @@ namespace PCPurge
         {
             dynamic s = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")); s.Connect();
             dynamic t = s.GetFolder("\\").GetTask(pfad); t.Enabled = false;
-            if ((bool)s.GetFolder("\\").GetTask(pfad).Enabled) throw new Ueberspringen("Änderung wurde nicht übernommen");
+            if ((bool)s.GetFolder("\\").GetTask(pfad).Enabled) throw new Ueberspringen(L.T("Änderung wurde nicht übernommen", "the change was not applied"));
         }
 
         static string Zitat(string s) { return "'" + Regex.Replace(s, "['\u2018\u2019\u201A\u201B]", "$0$0") + "'"; }
@@ -441,21 +444,21 @@ namespace PCPurge
 
         public void AppEntfernen(string name, string datenOrdner)
         {
-            if (!BloatwareScanner.ImKatalog(name)) throw new Ueberspringen("App steht nicht auf der Liste");
+            if (!BloatwareScanner.ImKatalog(name)) throw new Ueberspringen(L.T("App steht nicht auf der Liste", "the app is not on the list"));
             foreach (var u in new[] { "LocalState", "RoamingState" }) Kopie(Path.Combine(datenOrdner, u));
-            PowerShell("Get-AppxPackage -Name " + Zitat(name) + " | Remove-AppxPackage; if(Get-AppxPackage -Name " + Zitat(name) + "){throw 'App ist noch vorhanden'}");
+            PowerShell("Get-AppxPackage -Name " + Zitat(name) + " | Remove-AppxPackage; if(Get-AppxPackage -Name " + Zitat(name) + "){throw " + Zitat(L.T("App ist noch vorhanden", "the app is still present").ToString()) + "}");
         }
 
-        public void PuaEin() { NurAdmin(); PowerShell("Set-MpPreference -PUAProtection Enabled; if((Get-MpPreference).PUAProtection -ne 1){throw 'Einstellung wurde nicht übernommen'}"); }
+        public void PuaEin() { NurAdmin(); PowerShell("Set-MpPreference -PUAProtection Enabled; if((Get-MpPreference).PUAProtection -ne 1){throw " + Zitat(L.T("Einstellung wurde nicht übernommen", "the setting was not applied").ToString()) + "}"); }
         public void AusnahmeEntfernen(string art, string wert)
         {
-            NurAdmin(); if (art != "ExclusionPath" && art != "ExclusionProcess" && art != "ExclusionExtension") throw new Ueberspringen("unbekannte Ausnahme");
-            PowerShell("Remove-MpPreference -" + art + " " + Zitat(wert) + "; if((Get-MpPreference)." + art + " -contains " + Zitat(wert) + "){throw 'Ausnahme ist noch vorhanden'}");
+            NurAdmin(); if (art != "ExclusionPath" && art != "ExclusionProcess" && art != "ExclusionExtension") throw new Ueberspringen(L.T("unbekannte Ausnahme", "unknown exclusion"));
+            PowerShell("Remove-MpPreference -" + art + " " + Zitat(wert) + "; if((Get-MpPreference)." + art + " -contains " + Zitat(wert) + "){throw " + Zitat(L.T("Ausnahme ist noch vorhanden", "the exclusion is still present").ToString()) + "}");
         }
         public void DefenderPruefen(string pfad)
         {
-            string r = SicherheitScanner.DefenderOrdner(pfad, abbruch); Log("   Defender: " + r); hinweis = r.Split('\n')[0].Trim();
-            if (!r.StartsWith("Keine Bedrohungen")) throw new Ueberspringen(hinweis + " Details im Protokoll.");
+            Txt r = SicherheitScanner.DefenderOrdner(pfad, abbruch); Log("   Defender: " + r); hinweis = r.ErsteZeile();
+            if (!r.De.StartsWith("Keine Bedrohungen")) throw new Ueberspringen(hinweis + L.T(" Details im Protokoll.", " Details in the log."));
         }
         public void RuhezustandAus()
         {
@@ -466,7 +469,7 @@ namespace PCPurge
         public void WinSxSBereinigen()
         {
             NurAdmin(); int code; Befehl.Lesen(Orte.W(@"System32\Dism.exe"), "/Online /English /Cleanup-Image /StartComponentCleanup", CancellationToken.None, 3600, out code);
-            if (code != 0 && code != 3010) throw new Ueberspringen("DISM meldet Fehler " + code);
+            if (code != 0 && code != 3010) throw new Ueberspringen(L.T("DISM meldet Fehler ", "DISM reports error ") + code);
         }
     }
 }

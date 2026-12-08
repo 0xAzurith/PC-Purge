@@ -23,18 +23,18 @@ namespace PCPurge
         public readonly List<Startbefehl> Starts = new List<Startbefehl>();
         public readonly List<StoreApp> Apps = new List<StoreApp>();
         public readonly Dictionary<string, long> Ram;
-        public readonly List<string> Fehler = new List<string>();
+        public readonly List<Txt> Fehler = new List<Txt>();
 
         public Inventar()
         {
             Ram = Prozesse.RamJePfad();
-            Versuch("Programme", LeseProgramme);
-            Versuch("Dienste", LeseDienste);
-            Versuch("Aufgabenplanung", LeseAufgaben);
-            Versuch("Autostart", LeseStarts);
-            Versuch("Store-Apps", LeseApps);
+            Versuch(L.T("Programme", "Programs"), LeseProgramme);
+            Versuch(L.T("Dienste", "Services"), LeseDienste);
+            Versuch(L.T("Aufgabenplanung", "Task Scheduler"), LeseAufgaben);
+            Versuch(L.T("Autostart", "Startup"), LeseStarts);
+            Versuch(L.T("Store-Apps", "Store apps"), LeseApps);
         }
-        void Versuch(string n, Action a) { try { a(); } catch (Exception ex) { Fehler.Add(n + ": " + ex.Message); } }
+        void Versuch(Txt n, Action a) { try { a(); } catch (Exception ex) { Fehler.Add(n + ": " + ex.Message); } }
 
         public long RamVon(string exe) { long r = 0; if (exe != null) Ram.TryGetValue(exe, out r); return r; }
 

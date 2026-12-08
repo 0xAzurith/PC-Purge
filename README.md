@@ -1,47 +1,80 @@
-# PC-Purge
+<div align="center">
+  <img src="assets/PC-Purge.png" width="96" alt="PC-Purge logo">
+  <h1>PC-Purge</h1>
+  <p><b>A small, careful Windows cleaner: it shows you everything first and only touches what you confirm.</b></p>
+  <p>Windows 10/11 · English & German · single EXE under 1 MB · nothing to install</p>
+</div>
 
-Schlankes Windows-Programm zur PC-Bereinigung, Optimierung und Sicherheitsprüfung.
+![Overview](docs/overview-en.png)
 
-**Version 1.0.0.** Der Scan verändert nichts. Bereinigt wird nur, was angehakt und danach bestätigt wurde. Nichts ist vorausgewählt.
+## Features
 
-## Benutzen
-
-1. `build\PC-Purge.exe` starten, am besten gleich über **Als Administrator starten**. Ohne diese Rechte gibt es keinen Wiederherstellungspunkt, und einige Prüfungen entfallen.
-2. Laufwerke auswählen, dann **System scannen**.
-3. Links die Bereiche durchsehen und Funde anhaken.
-4. **Ausgewählte bereinigen** zeigt den Aktionsplan. Erst **Jetzt bereinigen** führt ihn aus.
-5. Am Ende erscheint das Ergebnis: Speicher vorher/nachher, Erledigtes und Übersprungenes.
-
-| Kennzeichen | Bedeutung |
+| Area | What PC-Purge looks for |
 |---|---|
-| Sicher (grün) | Caches, temporäre Dateien, tote Einträge |
-| Prüfen (gelb) | Kann persönliche Daten enthalten oder noch gebraucht werden |
-| Verdächtig (rot) | Unsigniert an ungewöhnlichem Ort, riskante Ausnahmen, Adware |
-| Info (grau) | Nur zur Orientierung, nicht auswählbar |
+| **A – Junk & space hogs** | Temp files, Windows Update leftovers, browser, shader and developer caches, the largest folders per drive |
+| **B – Leftovers & registry** | Dead uninstall and startup entries, orphaned program folders |
+| **C – Security** | Unsigned programs in unusual places, risky Defender exclusions, known adware, forced browser extensions, proxy and hosts changes |
+| **D – Bloatware & services** | Preinstalled Store apps, telemetry services and tasks |
+| **E – Startup** | Programs, Store apps, services and tasks that start with Windows, including RAM usage |
+| **F – Windows optimization** | Switches for ads, privacy and performance |
 
-## Sicherung und Rückweg
+Any folder can also be scanned with Microsoft Defender right from the app.
 
-- Als Administrator entsteht vor der Bereinigung der Wiederherstellungspunkt „Vor PC-Purge Bereinigung“. Zurück geht es über die Windows-Systemwiederherstellung (`rstrui.exe`).
-- `Run`, `RunOnce`, `Uninstall` und `Services` werden vorher als `.reg`-Dateien nach `C:\PC-Purge_Backup\` exportiert.
-- **Gelöschte Caches, temporäre Dateien und der Papierkorb lassen sich nicht zurückholen.**
-- Gesperrte Dateien werden übersprungen und im Ergebnis genannt.
+Switch between **English and German** at any time with the toggle in the top right corner. On first start, PC-Purge follows your Windows display language.
 
-## Bauen
+## Safety first
 
-Nur Windows 10/11 nötig, keine weitere Software (C#/WPF, .NET Framework 4.8):
+- **Scanning changes nothing.** Nothing is preselected, and every cleanup shows an action plan you have to confirm.
+- **Clear risk labels:** `Safe`, `Review` and `Suspicious`. Items marked `Review` or `Suspicious` need an extra confirmation.
+- **Restore point** before each cleanup when running as administrator. If Windows cannot create one, PC-Purge asks before going on.
+- **Registry backup** (`Run`, `RunOnce`, `Uninstall`, `Services` and more) to `C:\PC-Purge_Backup\`. If it fails, the cleanup does not start.
+- **Protected locations:** Windows system folders, boot files, personal folders, SSH keys, browser profiles and Git projects are never deleted.
+- **Protected services:** Defender, Windows Update, audio, graphics, network and VPN services are never disabled.
+- **Links are not followed:** each path is verified right before deletion, so junctions cannot redirect it.
+- **Locked files are skipped** and listed in the final report.
+
+> [!WARNING]
+> Deleted caches, temporary files and Recycle Bin contents cannot be restored, not even with a restore point. Read the action plan before you confirm. Use at your own risk.
+
+## Screenshots
+
+| Findings with risk labels | Security check |
+|---|---|
+| ![Storage](docs/storage-en.png) | ![Security](docs/security-en.png) |
+
+| Action plan before anything happens | German interface |
+|---|---|
+| ![Action plan](docs/confirm-en.png) | ![German](docs/overview-de.png) |
+
+*Screenshots show sample data.*
+
+## How to use
+
+1. Run `PC-Purge.exe` and click **Start as administrator** (recommended: needed for restore points and some checks).
+2. Choose your drives and click **Scan system**.
+3. Go through the sections on the left and tick what you want to clean.
+4. Click **Clean selected**, read the action plan, then click **Clean now**.
+5. The report shows free space before and after, what was done and what was skipped.
+
+**To undo system changes,** open Windows System Restore (`rstrui.exe`) and choose the point “Before PC-Purge cleanup” (German interface: „Vor PC-Purge Bereinigung“).
+
+The EXE is not code-signed, so Windows SmartScreen may show a warning.
+
+## Build from source
+
+No SDK required. PC-Purge is written in C#/WPF and builds with the compiler included in Windows (.NET Framework 4.8):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File bauen.ps1 -Test
 ```
 
-Das Bauskript bricht ab, sobald außerhalb von `src/Kern/Bereinigung.cs` einer der bekannten löschenden oder schreibenden Befehle steht.
+The result is `build\PC-Purge.exe`; `-Test` also runs the automated tests. The build fails if known deleting or modifying commands appear anywhere outside `src/Kern/Bereinigung.cs`.
 
-## Aufbau
-
-| Ordner | Inhalt |
+| Folder | Contents |
 |---|---|
-| `src/Kern` | Datenmodell, Schutzliste, Bestandsaufnahme, Bereinigung, Werkzeuge |
-| `src/Scanner` | A Speicher · B Reste · C Sicherheit · D Bloatware · E Autostart · F Optimierung |
-| `src/UI` | Oberfläche |
-| `tests` | Automatische Prüfungen |
-| `tools` | Icon-Erzeugung |
+| `src/Kern` | Core: data model, protection rules, languages, cleanup |
+| `src/Scanner` | The scanners A–F |
+| `src/UI` | User interface |
+| `tests` | Automated tests and screenshot generator |
+
+Code and comments are in German. Folders you trust, such as your own unsigned builds, are listed in `Vertrauen` in `src/Kern/Schutz.cs`.

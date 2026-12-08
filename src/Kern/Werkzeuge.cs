@@ -187,7 +187,7 @@ namespace PCPurge
                     {
                         try { p.Kill(); } catch { }
                         abbruch.ThrowIfCancellationRequested();
-                        throw new TimeoutException("Zeitüberschreitung");
+                        throw new TimeoutException(L.T("Zeitüberschreitung", "Timed out").ToString());
                     }
                 p.WaitForExit();
                 code = p.ExitCode;

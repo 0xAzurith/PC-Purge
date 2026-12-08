@@ -71,41 +71,41 @@ namespace PCPurge
         static readonly string[] browserCache = { "Cache", "Code Cache", "GPUCache", "cache2" };
 
         /// <summary>Liefert den Sperrgrund oder null, wenn der Pfad angeboten werden darf.</summary>
-        public static string SperrGrund(string roh)
+        public static Txt SperrGrund(string roh)
         {
-            if (string.IsNullOrWhiteSpace(roh)) return "leerer Pfad";
-            if (roh.IndexOfAny(new[] { '*', '?', '/', '%', '"', '<', '>', '|' }) >= 0 || !Regex.IsMatch(roh, @"^[A-Za-z]:\\")) return "kein eindeutiger Pfad";
-            if (roh.IndexOf(':', 2) >= 0 || Regex.IsMatch(roh, @"~\d") || roh.Split('\\').Any(t => t == ".." || t == "." || (t.Length > 0 && (t.EndsWith(".") || t.EndsWith(" "))))) return "kein eindeutiger Pfad";
+            if (string.IsNullOrWhiteSpace(roh)) return L.T("leerer Pfad", "empty path");
+            if (roh.IndexOfAny(new[] { '*', '?', '/', '%', '"', '<', '>', '|' }) >= 0 || !Regex.IsMatch(roh, @"^[A-Za-z]:\\")) return L.T("kein eindeutiger Pfad", "ambiguous path");
+            if (roh.IndexOf(':', 2) >= 0 || Regex.IsMatch(roh, @"~\d") || roh.Split('\\').Any(t => t == ".." || t == "." || (t.Length > 0 && (t.EndsWith(".") || t.EndsWith(" "))))) return L.T("kein eindeutiger Pfad", "ambiguous path");
             string p;
-            try { p = Path.GetFullPath(roh).TrimEnd('\\'); } catch { return "ungültiger Pfad"; }
-            if (p.Length <= 3) return "ganzes Laufwerk";
-            foreach (var v in Vertrauen.Ordner) if (Orte.LiegtIn(p, v) || Orte.LiegtIn(v, p)) return "eigener Projektordner";
+            try { p = Path.GetFullPath(roh).TrimEnd('\\'); } catch { return L.T("ungültiger Pfad", "invalid path"); }
+            if (p.Length <= 3) return L.T("ganzes Laufwerk", "entire drive");
+            foreach (var v in Vertrauen.Ordner) if (Orte.LiegtIn(p, v) || Orte.LiegtIn(v, p)) return L.T("eigener Projektordner", "your project folder");
             string ersterTeil = p.Substring(3).Split('\\')[0];
-            if (tabuNamen.Any(n => n.Equals(ersterTeil, StringComparison.OrdinalIgnoreCase))) return "Systemdatei";
+            if (tabuNamen.Any(n => n.Equals(ersterTeil, StringComparison.OrdinalIgnoreCase))) return L.T("Systemdatei", "system file");
             if (erlaubtTief.Any(e => Orte.LiegtIn(p, e))) return Umleitung(p);
-            foreach (var t in tabu) if (!string.IsNullOrEmpty(t) && (Orte.LiegtIn(p, t) || Orte.LiegtIn(t, p))) return "Windows- oder persönlicher Ordner";
-            foreach (var w in wurzeln) if (Orte.LiegtIn(w, p)) return "Sammelordner mit vielen Programmen";
+            foreach (var t in tabu) if (!string.IsNullOrEmpty(t) && (Orte.LiegtIn(p, t) || Orte.LiegtIn(t, p))) return L.T("Windows- oder persönlicher Ordner", "Windows or personal folder");
+            foreach (var w in wurzeln) if (Orte.LiegtIn(w, p)) return L.T("Sammelordner mit vielen Programmen", "shared folder of many programs");
             // Browser-Profile: nur reine Zwischenspeicher
             if ((Regex.IsMatch(p, @"\\User Data(\\|$)", RegexOptions.IgnoreCase) || Regex.IsMatch(p, @"\\(Firefox|Thunderbird)\\Profiles(\\|$)", RegexOptions.IgnoreCase))
-                && !browserCache.Any(c => p.EndsWith("\\" + c, StringComparison.OrdinalIgnoreCase))) return "Browser- oder Mail-Profil";
+                && !browserCache.Any(c => p.EndsWith("\\" + c, StringComparison.OrdinalIgnoreCase))) return L.T("Browser- oder Mail-Profil", "browser or mail profile");
             try
             {
-                if (Directory.Exists(Path.Combine(p, ".git"))) return "Projektordner";
-                for (var d = Directory.GetParent(p); d != null; d = d.Parent) if (Directory.Exists(Path.Combine(d.FullName, ".git"))) return "Projektordner";
+                if (Directory.Exists(Path.Combine(p, ".git"))) return L.T("Projektordner", "project folder");
+                for (var d = Directory.GetParent(p); d != null; d = d.Parent) if (Directory.Exists(Path.Combine(d.FullName, ".git"))) return L.T("Projektordner", "project folder");
             }
-            catch { return "nicht prüfbar"; }
+            catch { return L.T("nicht prüfbar", "cannot be checked"); }
             return Umleitung(p);
         }
 
         // Verknüpfte Ordner (Junctions) könnten woanders hin zeigen
-        static string Umleitung(string p)
+        static Txt Umleitung(string p)
         {
             try
             {
                 for (string t = p; t != null && t.Length > 3; t = Path.GetDirectoryName(t))
-                    if (Directory.Exists(t) && (new DirectoryInfo(t).Attributes & FileAttributes.ReparsePoint) != 0) return "verknüpfter Ordner";
+                    if (Directory.Exists(t) && (new DirectoryInfo(t).Attributes & FileAttributes.ReparsePoint) != 0) return L.T("verknüpfter Ordner", "linked folder");
             }
-            catch { return "nicht prüfbar"; }
+            catch { return L.T("nicht prüfbar", "cannot be checked"); }
             return null;
         }
 

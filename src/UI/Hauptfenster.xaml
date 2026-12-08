@@ -60,6 +60,16 @@
       </ControlTemplate></Setter.Value></Setter>
     </Style>
 
+    <Style x:Key="Segment" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="#94A3B8"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border x:Name="b" CornerRadius="6" Padding="10,4" Background="Transparent"><ContentPresenter HorizontalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#E6EDF3"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#332DD4BF"/><Setter Property="Foreground" Value="#2DD4BF"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+
     <Style TargetType="ScrollBar">
       <Setter Property="Width" Value="10"/><Setter Property="Background" Value="Transparent"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
@@ -72,11 +82,11 @@
       <Border Background="{StaticResource Flaeche}" CornerRadius="8" Padding="14,10" Margin="0,0,8,6">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="96"/><ColumnDefinition/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
-          <CheckBox x:Name="c" IsChecked="{Binding Gewaehlt, Mode=TwoWay}" IsEnabled="{Binding Waehlbar, Mode=OneTime}" AutomationProperties.Name="{Binding Titel}" VerticalAlignment="Center"/>
+          <CheckBox x:Name="c" IsChecked="{Binding Gewaehlt, Mode=TwoWay}" IsEnabled="{Binding Waehlbar, Mode=OneTime}" AutomationProperties.Name="{Binding TitelAnzeige}" VerticalAlignment="Center"/>
           <Border Grid.Column="1" Background="{Binding FarbeHell}" CornerRadius="10" Padding="10,2" HorizontalAlignment="Left" VerticalAlignment="Center">
             <TextBlock Text="{Binding RisikoText}" Foreground="{Binding Farbe}" FontSize="12" FontWeight="SemiBold"/></Border>
           <StackPanel Grid.Column="2">
-            <TextBlock Text="{Binding Titel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding TitelAnzeige}" ToolTip="{Binding TitelAnzeige}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
             <TextBlock x:Name="d" Text="{Binding DetailsAnzeige}" Foreground="#B6C2CF" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0"/>
             <TextBlock x:Name="p" Text="{Binding Pfad}" ToolTip="{Binding Pfad}" Foreground="#7F8EA0" FontSize="12" FontFamily="Consolas" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
           </StackPanel>
@@ -103,23 +113,31 @@
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom">
           <TextBlock x:Name="AdminText" Foreground="{StaticResource Grau}" FontSize="12" TextWrapping="Wrap" Margin="6,0,6,10"/>
-          <Button x:Name="AdminKnopf" Content="Als Administrator starten" FontSize="13"/>
+          <Button x:Name="AdminKnopf" FontSize="13"/>
         </StackPanel>
         <StackPanel x:Name="Navigation">
-          <RadioButton x:Name="Nav0" Style="{StaticResource Nav}" Tag="&#xEDA2;" Content="Laufwerke &amp; Übersicht" IsChecked="True"/>
-          <RadioButton x:Name="Nav1" Style="{StaticResource Nav}" Tag="&#xE74D;" Content="Speicher &amp; Reste"/>
-          <RadioButton x:Name="Nav2" Style="{StaticResource Nav}" Tag="&#xE71D;" Content="Bloatware &amp; Autostart"/>
-          <RadioButton x:Name="Nav3" Style="{StaticResource Nav}" Tag="&#xEA18;" Content="Sicherheit &amp; Optimierung"/>
+          <RadioButton x:Name="Nav0" Style="{StaticResource Nav}" Tag="&#xEDA2;" IsChecked="True"/>
+          <RadioButton x:Name="Nav1" Style="{StaticResource Nav}" Tag="&#xE74D;"/>
+          <RadioButton x:Name="Nav2" Style="{StaticResource Nav}" Tag="&#xE71D;"/>
+          <RadioButton x:Name="Nav3" Style="{StaticResource Nav}" Tag="&#xEA18;"/>
         </StackPanel>
       </DockPanel>
     </Border>
 
-    <ScrollViewer x:Name="SeiteUebersicht" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="30,26,24,16" Focusable="False">
+    <DockPanel Grid.Column="1">
+    <DockPanel DockPanel.Dock="Top" Margin="30,24,24,16">
+      <Border DockPanel.Dock="Right" VerticalAlignment="Top" Margin="16,2,0,0" Background="{StaticResource Flaeche}" BorderBrush="{StaticResource Rand}" BorderThickness="1" CornerRadius="8" Padding="2">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton x:Name="SpracheDe" GroupName="Sprache" Style="{StaticResource Segment}" Content="DE" AutomationProperties.Name="Deutsch"/>
+          <RadioButton x:Name="SpracheEn" GroupName="Sprache" Style="{StaticResource Segment}" Content="EN" AutomationProperties.Name="English"/></StackPanel></Border>
+      <Button x:Name="DefenderKnopf" DockPanel.Dock="Right" FontSize="13" Padding="12,7" VerticalAlignment="Top" Margin="16,2,0,0"/>
+      <StackPanel><TextBlock x:Name="SeitenTitel" FontSize="24" FontWeight="SemiBold"/><TextBlock x:Name="SeitenText" Foreground="{StaticResource Grau}" Margin="0,4,0,0" TextWrapping="Wrap"/></StackPanel>
+    </DockPanel>
+    <Grid>
+    <ScrollViewer x:Name="SeiteUebersicht" VerticalScrollBarVisibility="Auto" Padding="30,0,24,16" Focusable="False">
       <StackPanel>
-        <TextBlock Text="Laufwerke &amp; Übersicht" FontSize="24" FontWeight="SemiBold"/>
-        <TextBlock Text="Wähle aus, welche Laufwerke untersucht werden sollen." Foreground="{StaticResource Grau}" Margin="0,4,0,16"/>
         <Border Background="#1F2DD4BF" CornerRadius="8" Padding="14,10" Margin="0,0,0,18">
-          <TextBlock TextWrapping="Wrap"><Run FontWeight="SemiBold" Foreground="#2DD4BF" Text="Sicher: "/><Run Text="Der Scan verändert nichts. Bereinigt wird nur, was du anhakst und bestätigst; vorher wird automatisch gesichert."/></TextBlock></Border>
+          <TextBlock TextWrapping="Wrap"><Run x:Name="HinweisKopf" FontWeight="SemiBold" Foreground="#2DD4BF"/><Run x:Name="HinweisText"/></TextBlock></Border>
         <ItemsControl x:Name="Laufwerke">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate><DataTemplate>
@@ -131,7 +149,7 @@
                 <TextBlock Text="{Binding Text}" Foreground="{StaticResource Grau}" FontSize="13"/>
               </StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate>
         </ItemsControl>
-        <TextBlock x:Name="ErgebnisTitel" Text="Scan-Ergebnis" FontSize="18" FontWeight="SemiBold" Margin="0,14,0,10" Visibility="Collapsed"/>
+        <TextBlock x:Name="ErgebnisTitel" FontSize="18" FontWeight="SemiBold" Margin="0,14,0,10" Visibility="Collapsed"/>
         <ItemsControl x:Name="Ergebnis">
           <ItemsControl.ItemTemplate><DataTemplate>
             <Border Background="{StaticResource Flaeche}" CornerRadius="8" Padding="16,11" Margin="0,0,14,6">
@@ -147,18 +165,14 @@
       </StackPanel>
     </ScrollViewer>
 
-    <DockPanel x:Name="SeiteFunde" Grid.Column="1" Margin="30,26,16,0" Visibility="Collapsed">
-      <DockPanel DockPanel.Dock="Top" Margin="0,0,8,0">
-        <Button x:Name="DefenderKnopf" DockPanel.Dock="Right" Content="Ordner mit Defender prüfen…" VerticalAlignment="Center"/>
-        <StackPanel><TextBlock x:Name="SeitenTitel" FontSize="24" FontWeight="SemiBold"/><TextBlock x:Name="SeitenText" Foreground="{StaticResource Grau}" Margin="0,4,0,0" TextWrapping="Wrap"/></StackPanel>
-      </DockPanel>
-      <DockPanel DockPanel.Dock="Top" Margin="0,16,8,14">
+    <DockPanel x:Name="SeiteFunde" Margin="30,0,16,0" Visibility="Collapsed">
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,8,14">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button x:Name="AlleSicheren" Content="Alle sicheren auswählen" FontSize="13" Padding="12,5" Margin="0,0,8,0"/>
-          <Button x:Name="KeineWahl" Content="Auswahl aufheben" FontSize="13" Padding="12,5"/></StackPanel>
+          <Button x:Name="AlleSicheren" FontSize="13" Padding="12,5" Margin="0,0,8,0"/>
+          <Button x:Name="KeineWahl" FontSize="13" Padding="12,5"/></StackPanel>
         <StackPanel Orientation="Horizontal">
-          <RadioButton x:Name="F0" Style="{StaticResource Filter}" Content="Alle" IsChecked="True"/><RadioButton x:Name="F1" Style="{StaticResource Filter}" Content="Sicher"/>
-          <RadioButton x:Name="F2" Style="{StaticResource Filter}" Content="Prüfen"/><RadioButton x:Name="F3" Style="{StaticResource Filter}" Content="Verdächtig"/></StackPanel>
+          <RadioButton x:Name="F0" Style="{StaticResource Filter}" IsChecked="True"/><RadioButton x:Name="F1" Style="{StaticResource Filter}"/>
+          <RadioButton x:Name="F2" Style="{StaticResource Filter}"/><RadioButton x:Name="F3" Style="{StaticResource Filter}"/></StackPanel>
       </DockPanel>
       <Grid>
         <TextBlock x:Name="Leer" Foreground="{StaticResource Grau}" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"/>
@@ -170,15 +184,17 @@
         </ListBox>
       </Grid>
     </DockPanel>
+    </Grid>
+    </DockPanel>
 
     <Border Grid.Row="1" Grid.ColumnSpan="2" Background="#121820" BorderBrush="{StaticResource Rand}" BorderThickness="0,1,0,0" Padding="24,14">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button x:Name="ScanKnopf" Style="{StaticResource Haupt}" Content="System scannen" Margin="0,0,10,0" MinWidth="150"/>
-          <Button x:Name="PurgeKnopf" Content="Ausgewählte bereinigen" IsEnabled="False"/></StackPanel>
+          <Button x:Name="ScanKnopf" Style="{StaticResource Haupt}" Margin="0,0,10,0" MinWidth="150"/>
+          <Button x:Name="PurgeKnopf" IsEnabled="False"/></StackPanel>
         <StackPanel Margin="0,0,24,0">
-          <TextBlock x:Name="SummeText" FontSize="18" FontWeight="SemiBold" Text="0 B freizugeben"/>
-          <TextBlock x:Name="StatusText" Foreground="{StaticResource Grau}" FontSize="13" Text="Bereit. Noch kein Scan durchgeführt." TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="SummeText" FontSize="18" FontWeight="SemiBold"/>
+          <TextBlock x:Name="StatusText" Foreground="{StaticResource Grau}" FontSize="13" TextTrimming="CharacterEllipsis"/>
           <ProgressBar x:Name="Balken" Height="3" IsIndeterminate="True" Foreground="{StaticResource Akzent}" Background="#2A3542" BorderThickness="0" Margin="0,6,0,0" Visibility="Hidden"/>
         </StackPanel>
       </DockPanel>

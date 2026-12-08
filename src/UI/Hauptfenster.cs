@@ -144,11 +144,11 @@ namespace PCPurge
             var p = new StackPanel { Margin = new Thickness(28) };
             var kopf = z(Lizenz.Aktiv ? L.T("PC-Purge dauerhaft freischalten", "Unlock PC-Purge for good") : L.T("Dein Testzeitraum ist abgelaufen", "Your trial has expired"), 0); kopf.FontSize = 20; kopf.FontWeight = FontWeights.SemiBold; p.Children.Add(kopf);
             p.Children.Add(z(Lizenz.Aktiv ? L.T("Noch verbleibende Testtage: ", "Trial days remaining: ") + Lizenz.Resttage + "." : L.T("Die erweiterten Bereinigungs- und Optimierungsfunktionen sind jetzt gesperrt.", "The advanced cleanup and optimization features are now locked."), 10));
-            p.Children.Add(z(L.T("Die Vollversion kostet einmalig 10 €. Kein Abo. Du erwirbst sie über das Open-Collective-Projekt von PC-Purge und bekommst danach einen Lizenzschlüssel.", "The full version costs €10 once. No subscription. You get it through the PC-Purge project on Open Collective and then receive a license key."), 10));
+            p.Children.Add(z(L.T("Die Vollversion kostet einmalig 10 €. Kein Abo. Freigeschaltet wird sie mit einem Lizenzschlüssel.", "The full version costs €10 once. No subscription. It is unlocked with a license key."), 10));
             p.Children.Add(z(L.T("Immer kostenlos: Scannen, Defender-Prüfung und das Löschen von Datenmüll, der als „Sicher“ markiert ist.", "Always free: scanning, Defender checks and deleting junk files marked “Safe”."), 10));
-            var kauf = new Button { Content = L.T("Lizenz für 10 € auf Open Collective", "Get a license for €10 on Open Collective").ToString(), Style = (Style)Fenster.FindResource("Haupt"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 18, 0, 0) };
+            var kauf = new Button { Content = L.T("Lizenz für 10 € kaufen", "Buy a license for €10").ToString(), Style = (Style)Fenster.FindResource("Haupt"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 18, 0, 0) };
             kauf.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(Lizenz.KaufLink) { UseShellExecute = true }); } catch (Win32Exception) { MessageBox.Show(Lizenz.KaufLink, "PC-Purge"); } };
-            p.Children.Add(kauf);
+            if (Lizenz.KaufLink != "") p.Children.Add(kauf);
             var frage = z(L.T("Du hast schon einen Lizenzschlüssel?", "Already have a license key?"), 24); frage.FontWeight = FontWeights.SemiBold; p.Children.Add(frage);
             var feld = new TextBox { FontFamily = new FontFamily("Consolas"), FontSize = 13, Background = (Brush)Fenster.FindResource("Flaeche"), Foreground = Fenster.Foreground, CaretBrush = Fenster.Foreground, BorderBrush = (Brush)Fenster.FindResource("Rand"), Padding = new Thickness(8), Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap, Height = 62 };
             System.Windows.Automation.AutomationProperties.SetAutomationId(feld, "LizenzFeld"); p.Children.Add(feld);

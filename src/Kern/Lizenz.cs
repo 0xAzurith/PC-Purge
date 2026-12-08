@@ -11,7 +11,8 @@ namespace PCPurge
     public static class Lizenz
     {
         public const int Testtage = 30;
-        public const string KaufLink = "https://opencollective.com/pc-purge";
+        /// <summary>Adresse zum Kauf einer Lizenz. Solange sie leer ist, zeigt das Lizenzfenster keinen Kauf-Knopf.</summary>
+        public static readonly string KaufLink = "";
         const string oeffentlich = "RUNTMSAAAACFDztl/42bliB9dfzuuOM3qNv8KMtaHuBYHrJlSFBD3/tWSmmjeLMJ7OUCXJOk3960UrWlWFyrdQvwCWTV2EUp";
 
         // Für Tests austauschbar

@@ -3,7 +3,7 @@
   <h1>PC-Purge</h1>
   <p><b>A small, careful Windows cleaner: it shows you everything first and only touches what you confirm.</b></p>
   <p>Windows 10/11 · English & German · single EXE under 1 MB · nothing to install</p>
-  <p><a href="https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe"><b>Download PC-Purge.exe</b></a> · <a href="https://0xazurith.github.io/PC-Purge/">Website</a> · <a href="https://opencollective.com/pc-purge">Open Collective</a></p>
+  <p><a href="https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe"><b>Download PC-Purge.exe</b></a> · <a href="https://0xazurith.github.io/PC-Purge/">Website</a></p>
   <p>Free for 30 days, then €10 once for the full version</p>
 </div>
 
@@ -71,9 +71,7 @@ The EXE is not code-signed, so Windows SmartScreen may show a warning.
 | Delete junk files marked `Safe` | ✔ | ✔ | ✔ |
 | Advanced cleanup, bloatware, startup, registry, optimization | ✔ | – | ✔ |
 
-The full version costs **€10 once, no subscription**, through [Open Collective](https://opencollective.com/pc-purge). License keys are sent manually after payment. Enter yours under **Activate license**.
-
-> The Open Collective page is still awaiting approval. Payments open as soon as it is active.
+The full version costs **€10 once, no subscription**. Enter your license key under **Activate license**.
 
 The trial and license check works offline. PC-Purge has no account, no telemetry and sends no personal data.
 

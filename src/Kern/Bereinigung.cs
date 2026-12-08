@@ -244,6 +244,7 @@ namespace PCPurge
             try
             {
                 if (!f.Waehlbar || f.Tun == null) throw new Ueberspringen(L.T("nicht ausführbar", "cannot be run"));
+                if (!Lizenz.Frei(f)) throw new Ueberspringen(L.T("nur in der Vollversion", "full version only"));
                 Log("START  " + f.Titel + "  |  " + f.Aktion + "  |  " + f.Pfad);
                 f.Tun(this);
                 p.Ausgang = stehen > 0 ? (weg > 0 ? Ausgang.Teilweise : Ausgang.Uebersprungen) : Ausgang.Erledigt;

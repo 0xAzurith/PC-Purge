@@ -82,6 +82,7 @@ namespace PCPurge
             E<TextBlock>("VersionText").Text = "v" + Version; Fenster.Title = "PC-Purge v" + Version;
             E<Button>("AdminKnopf").Visibility = Rechte.IstAdmin ? Visibility.Collapsed : Visibility.Visible;
             E<Button>("AdminKnopf").Click += (s, e) => AlsAdmin();
+            E<Button>("LizenzKnopf").Click += (s, e) => Aktivieren();
 
             laufwerke = LaufwerkAnzeige.Alle();
             for (int i = 0; i < 4; i++)
@@ -119,9 +120,52 @@ namespace PCPurge
             E<System.Windows.Documents.Run>("HinweisText").Text = L.T("Der Scan verändert nichts. Bereinigt wird nur, was du anhakst und bestätigst; vorher wird automatisch gesichert.", "The scan changes nothing. Only what you tick and confirm is cleaned, and a backup is made first.").ToString();
             E<TextBlock>("ErgebnisTitel").Text = L.T("Scan-Ergebnis", "Scan result").ToString();
             foreach (var n in new[] { "SpracheDe", "SpracheEn" }) E<RadioButton>(n).ToolTip = (n == "SpracheDe" ? "Deutsch" : "English");
-            ZeigeLaufwerke(laufwerke); ScanKnopfText(); Status(status);
+            LizenzAnzeige(); ZeigeLaufwerke(laufwerke); ScanKnopfText(); Status(status);
             if (gescannt) BaueListe();
             ZeigeSeite(seite); Summe();
+        }
+
+        public void LizenzAnzeige()
+        {
+            var t = E<TextBlock>("LizenzText");
+            t.Text = (Lizenz.Vollversion ? L.T("Vollversion", "Full version")
+                : Lizenz.Aktiv ? L.T("Testversion: noch ", "Trial: ") + Lizenz.Resttage + (Lizenz.Resttage == 1 ? L.T(" Tag.", " day left.") : L.T(" Tage.", " days left.")) + L.T(" Danach einmalig 10 € für die Vollversion.", " Then €10 once for the full version.")
+                : L.T("Testzeitraum abgelaufen. Erweiterte Funktionen sind gesperrt. Vollversion: einmalig 10 €.", "Trial expired. Advanced features are locked. Full version: €10 once.")).ToString();
+            t.Foreground = Lizenz.Vollversion ? Farben.Fuer(Risiko.Sicher) : Lizenz.Aktiv ? Farben.Fuer(Risiko.Info) : Farben.Fuer(Risiko.Pruefen);
+            E<Button>("LizenzKnopf").Content = L.T("Lizenz aktivieren", "Activate license").ToString();
+            E<Button>("LizenzKnopf").Visibility = Lizenz.Vollversion ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        public void Aktivieren() { LizenzFenster().ShowDialog(); LizenzAnzeige(); }
+
+        public Window LizenzFenster()
+        {
+            Func<Txt, double, TextBlock> z = (t, oben) => new TextBlock { Text = t.ToString(), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, oben, 0, 0) };
+            var p = new StackPanel { Margin = new Thickness(28) };
+            var kopf = z(Lizenz.Aktiv ? L.T("PC-Purge dauerhaft freischalten", "Unlock PC-Purge for good") : L.T("Dein Testzeitraum ist abgelaufen", "Your trial has expired"), 0); kopf.FontSize = 20; kopf.FontWeight = FontWeights.SemiBold; p.Children.Add(kopf);
+            p.Children.Add(z(Lizenz.Aktiv ? L.T("Noch verbleibende Testtage: ", "Trial days remaining: ") + Lizenz.Resttage + "." : L.T("Die erweiterten Bereinigungs- und Optimierungsfunktionen sind jetzt gesperrt.", "The advanced cleanup and optimization features are now locked."), 10));
+            p.Children.Add(z(L.T("Die Vollversion kostet einmalig 10 €. Kein Abo. Du erwirbst sie über das Open-Collective-Projekt von PC-Purge und bekommst danach einen Lizenzschlüssel.", "The full version costs €10 once. No subscription. You get it through the PC-Purge project on Open Collective and then receive a license key."), 10));
+            p.Children.Add(z(L.T("Immer kostenlos: Scannen, Defender-Prüfung und das Löschen von Datenmüll, der als „Sicher“ markiert ist.", "Always free: scanning, Defender checks and deleting junk files marked “Safe”."), 10));
+            var kauf = new Button { Content = L.T("Lizenz für 10 € auf Open Collective", "Get a license for €10 on Open Collective").ToString(), Style = (Style)Fenster.FindResource("Haupt"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 18, 0, 0) };
+            kauf.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(Lizenz.KaufLink) { UseShellExecute = true }); } catch (Win32Exception) { MessageBox.Show(Lizenz.KaufLink, "PC-Purge"); } };
+            p.Children.Add(kauf);
+            var frage = z(L.T("Du hast schon einen Lizenzschlüssel?", "Already have a license key?"), 24); frage.FontWeight = FontWeights.SemiBold; p.Children.Add(frage);
+            var feld = new TextBox { FontFamily = new FontFamily("Consolas"), FontSize = 13, Background = (Brush)Fenster.FindResource("Flaeche"), Foreground = Fenster.Foreground, CaretBrush = Fenster.Foreground, BorderBrush = (Brush)Fenster.FindResource("Rand"), Padding = new Thickness(8), Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap, Height = 62 };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(feld, "LizenzFeld"); p.Children.Add(feld);
+            var meldung = z("", 8); meldung.MinHeight = 20; p.Children.Add(meldung);
+            var leiste = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+            var los = new Button { Content = L.T("Aktivieren", "Activate").ToString(), Margin = new Thickness(0, 0, 10, 0), IsDefault = true }; var zu = new Button { Content = L.T("Schließen", "Close").ToString(), IsCancel = true };
+            leiste.Children.Add(los); leiste.Children.Add(zu); p.Children.Add(leiste);
+            los.Click += (s, e) =>
+            {
+                bool ok = Lizenz.Aktiviere(feld.Text);
+                meldung.Text = (ok ? L.T("Danke! PC-Purge ist jetzt dauerhaft freigeschaltet.", "Thank you! PC-Purge is now unlocked for good.") : L.T("Dieser Lizenzschlüssel ist ungültig. Bitte vollständig einfügen.", "This license key is not valid. Please paste it in full.")).ToString();
+                meldung.Foreground = Farben.Fuer(ok ? Risiko.Sicher : Risiko.Verdaechtig);
+                if (ok) { los.IsEnabled = false; LizenzAnzeige(); }
+            };
+            var w = new Window { Title = L.T("Lizenz", "License").ToString(), Owner = Fenster.IsVisible ? Fenster : null, Width = 600, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Fenster.Background, Foreground = Fenster.Foreground, FontFamily = Fenster.FontFamily, FontSize = 14, Icon = Fenster.Icon, Content = p, ShowInTaskbar = false };
+            w.Resources.MergedDictionaries.Add(Fenster.Resources); DunklerTitel(w);
+            return w;
         }
 
         public void ZeigeLaufwerke(List<LaufwerkAnzeige> l) { laufwerke = l; E<ItemsControl>("Laufwerke").ItemsSource = null; E<ItemsControl>("Laufwerke").ItemsSource = l; }
@@ -233,6 +277,12 @@ namespace PCPurge
         async void Bereinigen()
         {
             var wahl = funde.Where(f => f.Gewaehlt).ToList(); if (wahl.Count == 0 || abbruch != null) return;
+            Lizenz.Laden();
+            if (wahl.Any(f => !Lizenz.Frei(f)))
+            {
+                Aktivieren();
+                if (wahl.Any(f => !Lizenz.Frei(f))) { Status(L.T("Die Auswahl enthält Funktionen der Vollversion. Es wurde nichts verändert.", "Your selection includes full-version features. Nothing was changed.")); return; }
+            }
             int heikel = wahl.Count(f => f.Risiko != Risiko.Sicher);
             Txt warnung = heikel == 0 ? null : heikel == 1 ? L.T("Ich habe den mit „Prüfen“ oder „Verdächtig“ markierten Punkt geprüft.", "I have checked the item marked “Review” or “Suspicious”.") : L.T("Ich habe die ", "I have checked the ") + heikel + L.T(" mit „Prüfen“ oder „Verdächtig“ markierten Punkte geprüft.", " items marked “Review” or “Suspicious”.");
             if (!ZeigeText(L.T("Bereinigung bestätigen", "Confirm cleanup"), Vorschau.Text(wahl), L.T("PC-Purge-Aktionsplan.txt", "PC-Purge-action-plan.txt"), L.T("Jetzt bereinigen", "Clean now"), warnung)) return;
@@ -328,7 +378,9 @@ namespace PCPurge
             SetCurrentProcessExplicitAppUserModelID("PCPurge.App");
             Sprache.Laden(); var app = new Application();
             app.DispatcherUnhandledException += (s, e) => { MessageBox.Show((L.T("Unerwarteter Fehler: ", "Unexpected error: ") + e.Exception.Message).ToString(), "PC-Purge"); e.Handled = true; };
-            app.Run(new Hauptfenster().Fenster);
+            Lizenz.Laden(); var h = new Hauptfenster();
+            if (!Lizenz.Aktiv) h.Fenster.ContentRendered += (s, e) => h.Aktivieren();
+            app.Run(h.Fenster);
         }
     }
 }

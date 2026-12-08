@@ -3,6 +3,8 @@
   <h1>PC-Purge</h1>
   <p><b>A small, careful Windows cleaner: it shows you everything first and only touches what you confirm.</b></p>
   <p>Windows 10/11 · English & German · single EXE under 1 MB · nothing to install</p>
+  <p><a href="https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe"><b>Download PC-Purge.exe</b></a> · <a href="https://0xazurith.github.io/PC-Purge/">Website</a> · <a href="https://opencollective.com/pc-purge">Open Collective</a></p>
+  <p>Free for 30 days, then €10 once for the full version</p>
 </div>
 
 ![Overview](docs/overview-en.png)
@@ -50,7 +52,7 @@ Switch between **English and German** at any time with the toggle in the top rig
 
 ## How to use
 
-1. Run `PC-Purge.exe` and click **Start as administrator** (recommended: needed for restore points and some checks).
+1. [Download](https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe) and run `PC-Purge.exe` and click **Start as administrator** (recommended: needed for restore points and some checks).
 2. Choose your drives and click **Scan system**.
 3. Go through the sections on the left and tick what you want to clean.
 4. Click **Clean selected**, read the action plan, then click **Clean now**.
@@ -59,6 +61,21 @@ Switch between **English and German** at any time with the toggle in the top rig
 **To undo system changes,** open Windows System Restore (`rstrui.exe`) and choose the point “Before PC-Purge cleanup” (German interface: „Vor PC-Purge Bereinigung“).
 
 The EXE is not code-signed, so Windows SmartScreen may show a warning.
+
+## Trial and license
+
+| | First 30 days | After the trial | With license |
+|---|:---:|:---:|:---:|
+| Scan and reports | ✔ | ✔ | ✔ |
+| Scan folders with Defender | ✔ | ✔ | ✔ |
+| Delete junk files marked `Safe` | ✔ | ✔ | ✔ |
+| Advanced cleanup, bloatware, startup, registry, optimization | ✔ | – | ✔ |
+
+The full version costs **€10 once, no subscription**, through [Open Collective](https://opencollective.com/pc-purge). License keys are sent manually after payment. Enter yours under **Activate license**.
+
+> The Open Collective page is still awaiting approval. Payments open as soon as it is active.
+
+The trial and license check works offline. PC-Purge has no account, no telemetry and sends no personal data.
 
 ## Build from source
 
@@ -76,5 +93,7 @@ The result is `build\PC-Purge.exe`; `-Test` also runs the automated tests. The b
 | `src/Scanner` | The scanners A–F |
 | `src/UI` | User interface |
 | `tests` | Automated tests and screenshot generator |
+
+PC-Purge is source-available, not open source. See [LICENSE.md](LICENSE.md).
 
 Code and comments are in German. Folders you trust, such as your own unsigned builds, are listed in `Vertrauen` in `src/Kern/Schutz.cs`.

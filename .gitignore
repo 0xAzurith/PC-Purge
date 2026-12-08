@@ -31,5 +31,13 @@ Defender-Pruefung*.txt
 .vscode/
 .idea/
 .claude/settings.local.json
+# Geheime Lizenzschluessel gehoeren nie ins Repository
+GEHEIM*
+Verkaufte-Lizenzen*
+Meine-eigene-Lizenz*
+*.key
+*.pem
+.env
+
 Thumbs.db
 desktop.ini

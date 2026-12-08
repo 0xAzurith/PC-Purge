@@ -12,7 +12,7 @@ namespace PCPurge
     public enum Kategorie { A, B, C, D, E, F }
     public enum Massnahme { Keine, Loeschen, Registry, AppEntfernen, Dienst, Autostart, Einstellung, System, DefenderPruefung }
 
-    /// <summary>Ein einzelnes Scan-Ergebnis. Beschreibt nur, führt nie etwas aus.</summary>
+    /// <summary>Ein einzelnes Scan-Ergebnis. Ausgeführt wird "Tun" nur über die Klasse Bereinigung.</summary>
     public class Fund : INotifyPropertyChanged
     {
         public Kategorie Kategorie { get; set; }
@@ -28,15 +28,23 @@ namespace PCPurge
         /// <summary>Betroffene Dateipfade; dienen dem Schutz und verhindern doppeltes Zählen.</summary>
         public List<string> Pfade { get; set; }
 
+        /// <summary>Der Handgriff für die Bereinigung. Ohne ihn ist der Fund nicht auswählbar.</summary>
+        public Action<Lauf> Tun { get; set; }
+        public DateTime? AelterAls { get; set; }
+        public bool NurInhalt { get; set; }
+        public bool VorherSichern { get; set; }
+        /// <summary>Muster von Programmen, die geschlossen sein müssen.</summary>
+        public string[] Prozesse { get; set; }
+
         bool waehlbar = true, gewaehlt;
-        public bool Waehlbar { get { return waehlbar && Risiko != Risiko.Info; } set { waehlbar = value; } }
+        public bool Waehlbar { get { return waehlbar && Risiko != Risiko.Info && Tun != null; } set { waehlbar = value; } }
         public bool Gewaehlt
         {
             get { return gewaehlt; }
             set { if (value && !Waehlbar) return; if (gewaehlt == value) return; gewaehlt = value; Melde("Gewaehlt"); }
         }
 
-        public Fund() { Pfade = new List<string>(); Pfad = ""; Details = ""; Aktion = ""; }
+        public Fund() { Pfade = new List<string>(); Prozesse = new string[0]; Pfad = ""; Details = ""; Aktion = ""; }
 
         public event PropertyChangedEventHandler PropertyChanged;
         void Melde(string n) { var h = PropertyChanged; if (h != null) h(this, new PropertyChangedEventArgs(n)); }
@@ -115,6 +123,7 @@ namespace PCPurge
         {
             if (f.Art == Massnahme.Loeschen)
             {
+                f.Tun = l => l.Loeschen(f);
                 string grund = f.Pfade.Count == 0 ? "kein Ziel angegeben" : f.Pfade.Select(Schutz.SperrGrund).FirstOrDefault(g => g != null);
                 if (grund != null) { f.Waehlbar = false; f.Details = "Geschützt: " + grund + ". " + f.Details; }
             }

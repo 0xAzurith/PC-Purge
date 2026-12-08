@@ -19,6 +19,8 @@ venv/
 PC-Purge_Backup/
 Berichte/
 PC-Purge-Vorschau*.txt
+PC-Purge-Aktionsplan*.txt
+PC-Purge-Ergebnis*.txt
 Defender-Pruefung*.txt
 
 # Editoren und Windows

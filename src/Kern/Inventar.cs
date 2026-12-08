@@ -11,7 +11,7 @@ namespace PCPurge
     public class Programm { public string Name, Hersteller, Ort, Deinstall, Schluessel; public bool Msi; }
     public class Dienst { public string Name, Anzeige, Status, Start, Befehl, Exe; public bool Verzoegert; public long Ram; }
     public class Aufgabe { public string Pfad, Exe, Argumente; public bool Aktiv, BeimAnmelden; }
-    public class Startbefehl { public string Name, Befehl, Ort, Exe; public bool Aktiv; }
+    public class Startbefehl { public string Name, Befehl, Ort, Exe, Schluessel, Wert, Art, Datei; public RegistryKey Wurzel; public bool Aktiv; }
     public class StoreApp { public string Name, Voll, Familie; }
 
     /// <summary>Liest einmal je Scan, was auf dem PC installiert ist und automatisch startet.</summary>
@@ -118,7 +118,7 @@ namespace PCPurge
                 foreach (var n in k.GetValueNames())
                 {
                     string c = S(k, n); if (c == "") continue;
-                    Starts.Add(new Startbefehl { Name = n == "" ? "(Standard)" : n, Befehl = c, Ort = k.Name, Exe = Befehl.ExePfad(c), Aktiv = Erlaubt(w, art, n) });
+                    Starts.Add(new Startbefehl { Name = n == "" ? "(Standard)" : n, Befehl = c, Ort = k.Name, Wurzel = w, Schluessel = pfad, Wert = n, Art = n == "" ? null : art, Exe = Befehl.ExePfad(c), Aktiv = Erlaubt(w, art, n) });
                 }
             }
         }
@@ -130,7 +130,7 @@ namespace PCPurge
                 string ziel = f;
                 if (f.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
                     try { dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")); ziel = (string)sh.CreateShortcut(f).TargetPath; } catch { }
-                Starts.Add(new Startbefehl { Name = Path.GetFileNameWithoutExtension(f), Befehl = ziel, Ort = f, Exe = string.IsNullOrEmpty(ziel) ? null : ziel, Aktiv = Erlaubt(w, "StartupFolder", Path.GetFileName(f)) });
+                Starts.Add(new Startbefehl { Name = Path.GetFileNameWithoutExtension(f), Befehl = ziel, Ort = f, Wurzel = w, Datei = f, Art = "StartupFolder", Exe = string.IsNullOrEmpty(ziel) ? null : ziel, Aktiv = Erlaubt(w, "StartupFolder", Path.GetFileName(f)) });
             }
         }
 

@@ -26,18 +26,18 @@ namespace PCPurge
                 string exe = Befehl.ExePfad(p.Deinstall);
                 if (!Befehl.FehltSicher(exe)) continue;
                 bool ortFehlt = p.Ort != "" && Befehl.FehltSicher(p.Ort);
-                x.Add(new Fund { Kategorie = Kategorie.B, Gruppe = "Registry: Deinstallations-Einträge", Titel = p.Name, Pfad = p.Schluessel, Risiko = ortFehlt ? Risiko.Sicher : Risiko.Pruefen, Art = Massnahme.Registry, Details = ortFehlt ? "Programmordner und Deinstallationsprogramm fehlen." : "Deinstallationsprogramm fehlt (" + exe + "), das Programm kann aber noch vorhanden sein.", Aktion = "Eintrag entfernen" });
+                x.Add(new Fund { Kategorie = Kategorie.B, Gruppe = "Registry: Deinstallations-Einträge", Titel = p.Name, Pfad = p.Schluessel, Risiko = ortFehlt ? Risiko.Sicher : Risiko.Pruefen, Art = Massnahme.Registry, Details = ortFehlt ? "Programmordner und Deinstallationsprogramm fehlen." : "Deinstallationsprogramm fehlt (" + exe + "), das Programm kann aber noch vorhanden sein.", Aktion = "Eintrag entfernen", Tun = l => l.UninstallEintrag(p) });
             }
         }
 
         static void Tot(ScanKontext x)
         {
             foreach (var s in x.Inventar.Starts.Where(s => Befehl.FehltSicher(s.Exe)))
-                x.Add(new Fund { Kategorie = Kategorie.B, Gruppe = "Registry: tote Autostart-Einträge", Titel = s.Name, Pfad = s.Ort, Risiko = Risiko.Sicher, Art = Massnahme.Registry, Details = "Zeigt auf ein fehlendes Programm: " + s.Exe, Aktion = "Eintrag entfernen" });
-            foreach (var a in x.Inventar.Aufgaben.Where(a => !a.Pfad.StartsWith(@"\Microsoft\") && Befehl.FehltSicher(a.Exe)))
-                x.Add(new Fund { Kategorie = Kategorie.B, Gruppe = "Tote geplante Aufgaben", Titel = a.Pfad.TrimStart('\\'), Pfad = a.Exe, Risiko = Risiko.Pruefen, Art = Massnahme.System, Details = "Das aufgerufene Programm fehlt.", Aktion = "Aufgabe deaktivieren" });
-            foreach (var d in x.Inventar.Dienste.Where(d => !Orte.LiegtIn(d.Exe ?? Orte.Windows, Orte.Windows) && Befehl.FehltSicher(d.Exe)))
-                x.Add(new Fund { Kategorie = Kategorie.B, Gruppe = "Tote Dienste", Titel = d.Anzeige, Pfad = d.Exe, Risiko = Risiko.Pruefen, Art = Massnahme.Dienst, Details = "Das Programm des Dienstes „" + d.Name + "“ fehlt.", Aktion = "Dienst deaktivieren" });
+                x.Add(new Fund { Kategorie = Kategorie.B, Gruppe = "Registry: tote Autostart-Einträge", Titel = s.Name, Pfad = s.Ort, Risiko = Risiko.Sicher, Art = Massnahme.Registry, Details = "Zeigt auf ein fehlendes Programm: " + s.Exe, Aktion = "Eintrag entfernen", Tun = l => l.TotenStartEntfernen(s) });
+            foreach (var a in x.Inventar.Aufgaben.Where(a => a.Aktiv && !a.Pfad.StartsWith(@"\Microsoft\") && Befehl.FehltSicher(a.Exe)))
+                x.Add(new Fund { Kategorie = Kategorie.B, Gruppe = "Tote geplante Aufgaben", Titel = a.Pfad.TrimStart('\\'), Pfad = a.Exe, Risiko = Risiko.Pruefen, Art = Massnahme.System, Details = "Das aufgerufene Programm fehlt.", Aktion = "Aufgabe deaktivieren", Tun = l => l.AufgabeAus(a.Pfad) });
+            foreach (var d in x.Inventar.Dienste.Where(d => d.Start != "Disabled" && !Schutz.DienstGeschuetzt(d.Name) && !Orte.LiegtIn(d.Exe ?? Orte.Windows, Orte.Windows) && Befehl.FehltSicher(d.Exe)))
+                x.Add(new Fund { Kategorie = Kategorie.B, Gruppe = "Tote Dienste", Titel = d.Anzeige, Pfad = d.Exe, Risiko = Risiko.Pruefen, Art = Massnahme.Dienst, Details = "Das Programm des Dienstes „" + d.Name + "“ fehlt.", Aktion = "Dienst deaktivieren", Tun = l => l.DienstStart(d.Name, "Disabled") });
         }
 
         static void Waisen(ScanKontext x)
@@ -54,7 +54,7 @@ namespace PCPurge
                     if (i.Unvollstaendig) continue;
                     bool leer = i.Dateien == 0;
                     if (!leer && i.Neueste > DateTime.Now.AddDays(-30)) continue; // wird noch benutzt
-                    x.Add(new Fund { Kategorie = Kategorie.B, Gruppe = leer ? "Leere Ordner" : "Vermutlich verwaiste Ordner", Titel = n, Pfade = { d }, Groesse = i.Groesse, Risiko = leer ? Risiko.Sicher : Risiko.Pruefen, Art = Massnahme.Loeschen, Details = leer ? "Keine Dateien, keine passende Software gefunden." : "Keine passende Software gefunden, zuletzt verändert am " + i.Neueste.ToString("dd.MM.yyyy") + ". Kann Spielstände oder Einstellungen enthalten.", Aktion = "Ordner löschen" });
+                    x.Add(new Fund { Kategorie = Kategorie.B, Gruppe = leer ? "Leere Ordner" : "Vermutlich verwaiste Ordner", Titel = n, Pfade = { d }, Groesse = i.Groesse, Risiko = leer ? Risiko.Sicher : Risiko.Pruefen, Art = Massnahme.Loeschen, VorherSichern = !leer, Details = leer ? "Keine Dateien, keine passende Software gefunden." : "Keine passende Software gefunden, zuletzt verändert am " + i.Neueste.ToString("dd.MM.yyyy") + ". Kann Spielstände oder Einstellungen enthalten.", Aktion = leer ? "Ordner löschen" : "Sichern und löschen" });
                 }
         }
     }

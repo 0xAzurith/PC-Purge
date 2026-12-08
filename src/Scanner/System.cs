@@ -26,6 +26,8 @@ namespace PCPurge
             "king.com.CandyCrushSaga|Candy Crush|S|", "Facebook.Facebook|Facebook|P|", "BytedancePte.Ltd.TikTok|TikTok|P|", "Disney.37853FC22B2CE|Disney+|P|", "7EE7776C.LinkedInforWindows|LinkedIn|P|",
         };
 
+        public static bool ImKatalog(string name) { return katalog.Any(z => z.Split('|')[0].Equals(name, StringComparison.OrdinalIgnoreCase)); }
+
         public static void Scan(ScanKontext x)
         {
             x.Bereich(Kategorie.D, "Vorinstallierte Apps", () =>
@@ -35,7 +37,7 @@ namespace PCPurge
                     var a = x.Inventar.Apps.FirstOrDefault(p => p.Name.Equals(t[0], StringComparison.OrdinalIgnoreCase)); if (a == null) continue;
                     string daten = Orte.L(@"Packages\" + a.Familie); long g = Directory.Exists(daten) ? Ordner.Messen(daten, x.Abbruch).Groesse : 0;
                     bool gross = g > 200L << 20;
-                    x.Add(new Fund { Kategorie = Kategorie.D, Gruppe = "Vorinstallierte Apps", Titel = t[1], Pfad = a.Voll, Pfade = { daten }, Groesse = g, Risiko = t[2] == "S" && !gross ? Risiko.Sicher : Risiko.Pruefen, Art = Massnahme.AppEntfernen, Details = (t[3] + (gross ? " Große App-Daten: erst prüfen und sichern." : "")).Trim(), Aktion = "Deinstallieren" });
+                    x.Add(new Fund { Kategorie = Kategorie.D, Gruppe = "Vorinstallierte Apps", Titel = t[1], Pfad = a.Voll, Pfade = { daten }, Groesse = g, Risiko = t[2] == "S" && !gross ? Risiko.Sicher : Risiko.Pruefen, Art = Massnahme.AppEntfernen, Details = (t[3] + (gross ? " Große App-Daten: erst prüfen und sichern." : "")).Trim(), Aktion = "Daten sichern und deinstallieren", Tun = l => l.AppEntfernen(t[0], daten) });
                 }
             });
             x.Bereich(Kategorie.D, "Telemetrie und Dienste", () =>
@@ -47,7 +49,7 @@ namespace PCPurge
                 D(x, "WMPNetworkSvc", Risiko.Pruefen, "Medienfreigabe des Windows Media Player.");
                 D(x, "Fax", Risiko.Sicher, "Faxen über den PC.");
                 foreach (var a in x.Inventar.Aufgaben.Where(a => a.Aktiv && (a.Pfad.Contains(@"\Customer Experience Improvement Program\") || a.Pfad.Contains(@"\Feedback\Siuf\") || a.Pfad.Contains("Compatibility Appraiser"))))
-                    x.Add(new Fund { Kategorie = Kategorie.D, Gruppe = "Telemetrie-Aufgaben", Titel = Path.GetFileName(a.Pfad), Pfad = a.Pfad, Risiko = Risiko.Pruefen, Art = Massnahme.System, Details = "Sammelt Nutzungsdaten für Microsoft.", Aktion = "Aufgabe deaktivieren" });
+                    x.Add(new Fund { Kategorie = Kategorie.D, Gruppe = "Telemetrie-Aufgaben", Titel = Path.GetFileName(a.Pfad), Pfad = a.Pfad, Risiko = Risiko.Pruefen, Art = Massnahme.System, Details = "Sammelt Nutzungsdaten für Microsoft.", Aktion = "Aufgabe deaktivieren", Tun = l => l.AufgabeAus(a.Pfad) });
             });
         }
 
@@ -55,7 +57,7 @@ namespace PCPurge
         {
             var d = x.Inventar.Dienste.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (d == null || d.Start == "Disabled") return;
-            x.Add(new Fund { Kategorie = Kategorie.D, Gruppe = "Unnötige Windows-Dienste", Titel = d.Anzeige, Pfad = d.Name, Risiko = r, Art = Massnahme.Dienst, Details = text + (d.Status == "Running" ? " Läuft gerade." : " Läuft gerade nicht."), Aktion = "Dienst deaktivieren" });
+            x.Add(new Fund { Kategorie = Kategorie.D, Gruppe = "Unnötige Windows-Dienste", Titel = d.Anzeige, Pfad = d.Name, Risiko = r, Art = Massnahme.Dienst, Details = text + (d.Status == "Running" ? " Läuft gerade." : " Läuft gerade nicht."), Aktion = "Dienst deaktivieren", Tun = l => l.DienstStart(d.Name, "Disabled") });
         }
     }
 
@@ -69,7 +71,7 @@ namespace PCPurge
                 foreach (var s in x.Inventar.Starts.Where(s => !Befehl.FehltSicher(s.Exe)))
                 {
                     bool schutz = s.Name.Equals("SecurityHealth", StringComparison.OrdinalIgnoreCase) || s.Name.StartsWith("RtkAud");
-                    x.Add(new Fund { Kategorie = Kategorie.E, Gruppe = "Programme", Titel = s.Name, Pfad = s.Befehl, Ram = x.Inventar.RamVon(s.Exe), Risiko = !s.Aktiv || schutz ? Risiko.Info : Risiko.Pruefen, Art = Massnahme.Autostart, Details = schutz ? "Gehört zu Windows und bleibt an." : s.Aktiv ? "Startet automatisch mit." : "Bereits ausgeschaltet.", Aktion = "Autostart ausschalten" });
+                    x.Add(new Fund { Kategorie = Kategorie.E, Gruppe = "Programme", Titel = s.Name, Pfad = s.Befehl, Ram = x.Inventar.RamVon(s.Exe), Risiko = !s.Aktiv || schutz ? Risiko.Info : Risiko.Pruefen, Art = Massnahme.Autostart, Details = schutz ? "Gehört zu Windows und bleibt an." : s.Aktiv ? "Startet automatisch mit." : "Bereits ausgeschaltet.", Aktion = "Autostart ausschalten", Tun = s.Art == null ? (Action<Lauf>)null : l => l.StartAusschalten(s) });
                 }
             });
             x.Bereich(Kategorie.E, "Store-Apps im Autostart", () =>
@@ -85,7 +87,7 @@ namespace PCPurge
                                         var st = e.GetValue("State"); if (!(st is int)) continue;
                                         bool an = (int)st == 2 || (int)st == 4;
                                         long ram = x.Inventar.Ram.Where(r => r.Key.IndexOf("\\" + a.Voll + "\\", StringComparison.OrdinalIgnoreCase) >= 0).Sum(r => r.Value);
-                                        x.Add(new Fund { Kategorie = Kategorie.E, Gruppe = "Store-Apps", Titel = a.Name.Split('.').Last(), Pfad = a.Familie + "\\" + t, Ram = ram, Risiko = an ? Risiko.Pruefen : Risiko.Info, Art = Massnahme.Autostart, Details = an ? "Startet automatisch mit." : "Bereits ausgeschaltet.", Aktion = "Autostart ausschalten" });
+                                        x.Add(new Fund { Kategorie = Kategorie.E, Gruppe = "Store-Apps", Titel = a.Name.Split('.').Last(), Pfad = a.Familie + "\\" + t, Ram = ram, Risiko = an ? Risiko.Pruefen : Risiko.Info, Art = Massnahme.Autostart, Details = an ? "Startet automatisch mit." : "Bereits ausgeschaltet.", Aktion = "Autostart ausschalten", Tun = l => l.StoreStartAusschalten(a.Familie, t) });
                                     }
                             }
             });
@@ -95,10 +97,10 @@ namespace PCPurge
                 {
                     bool windows = d.Exe == null || VonMicrosoft(d.Exe), schutz = Schutz.DienstGeschuetzt(d.Name);
                     if (windows && !d.Verzoegert) continue;
-                    x.Add(new Fund { Kategorie = Kategorie.E, Gruppe = d.Verzoegert ? "Dienste (verzögerter Start)" : "Dienste", Titel = d.Anzeige, Pfad = d.Exe ?? d.Befehl, Ram = windows ? 0 : d.Ram, Risiko = windows || schutz ? Risiko.Info : Risiko.Pruefen, Art = Massnahme.Dienst, Details = windows ? "Windows-Dienst, bleibt unverändert." : schutz ? "Geschützt (Treiber, Netzwerk, VPN oder Sicherheit)." : d.Status == "Running" ? "Läuft gerade." : "Läuft gerade nicht.", Aktion = "Auf „Manuell“ stellen" });
+                    x.Add(new Fund { Kategorie = Kategorie.E, Gruppe = d.Verzoegert ? "Dienste (verzögerter Start)" : "Dienste", Titel = d.Anzeige, Pfad = d.Exe ?? d.Befehl, Ram = windows ? 0 : d.Ram, Risiko = windows || schutz ? Risiko.Info : Risiko.Pruefen, Art = Massnahme.Dienst, Details = windows ? "Windows-Dienst, bleibt unverändert." : schutz ? "Geschützt (Treiber, Netzwerk, VPN oder Sicherheit)." : d.Status == "Running" ? "Läuft gerade." : "Läuft gerade nicht.", Aktion = "Auf „Manuell“ stellen", Tun = l => l.DienstStart(d.Name, "Manual") });
                 }
                 foreach (var a in x.Inventar.Aufgaben.Where(a => a.Aktiv && a.BeimAnmelden && !a.Pfad.StartsWith(@"\Microsoft\") && a.Exe != null && !Befehl.FehltSicher(a.Exe)))
-                    x.Add(new Fund { Kategorie = Kategorie.E, Gruppe = "Geplante Aufgaben", Titel = Regex.Replace(a.Pfad.TrimStart('\\'), @"-S-1-5-[\d-]+", ""), Pfad = a.Exe, Ram = Orte.LiegtIn(a.Exe, Orte.Windows) ? 0 : x.Inventar.RamVon(a.Exe), Risiko = Risiko.Pruefen, Art = Massnahme.System, Details = "Startet bei der Anmeldung.", Aktion = "Aufgabe deaktivieren" });
+                    x.Add(new Fund { Kategorie = Kategorie.E, Gruppe = "Geplante Aufgaben", Titel = Regex.Replace(a.Pfad.TrimStart('\\'), @"-S-1-5-[\d-]+", ""), Pfad = a.Exe, Ram = Orte.LiegtIn(a.Exe, Orte.Windows) ? 0 : x.Inventar.RamVon(a.Exe), Risiko = Risiko.Pruefen, Art = Massnahme.System, Details = "Startet bei der Anmeldung.", Aktion = "Aufgabe deaktivieren", Tun = l => l.AufgabeAus(a.Pfad) });
             });
         }
 
@@ -137,7 +139,7 @@ namespace PCPurge
                     {
                         // Fehlt der Wert, gilt die Windows-Vorgabe "an"
                         bool an = s[4].Split(',').Any(w => { var v = k == null ? null : k.GetValue(w); return v == null || Convert.ToInt32(v) != 0; });
-                        x.Add(new Fund { Kategorie = Kategorie.F, Gruppe = s[0], Titel = s[1], Pfad = @"HKEY_CURRENT_USER\" + s[3], Risiko = !an ? Risiko.Info : s[5] == "S" ? Risiko.Sicher : Risiko.Pruefen, Art = Massnahme.Einstellung, Details = an ? s[2] : "Bereits ausgeschaltet.", Aktion = "Ausschalten" });
+                        x.Add(new Fund { Kategorie = Kategorie.F, Gruppe = s[0], Titel = s[1], Pfad = @"HKEY_CURRENT_USER\" + s[3], Risiko = !an ? Risiko.Info : s[5] == "S" ? Risiko.Sicher : Risiko.Pruefen, Art = Massnahme.Einstellung, Details = an ? s[2] : "Bereits ausgeschaltet.", Aktion = "Ausschalten", Tun = l => l.WertAufNull(s[3], s[4].Split(',')) });
                     }
             });
         }
@@ -153,19 +155,20 @@ namespace PCPurge
         }
     }
 
-    /// <summary>Erzeugt den Text der Vorschau. Führt nichts davon aus.</summary>
+    /// <summary>Erzeugt den Text des Aktionsplans. Führt nichts davon aus.</summary>
     public static class Vorschau
     {
         public static string Text(IList<Fund> auswahl)
         {
             var z = new List<string>
             {
-                "PC-PURGE – VORSCHAU VOM " + DateTime.Now.ToString("dd.MM.yyyy HH:mm"),
-                "Es wird NICHTS gelöscht oder verändert. So sähe eine Bereinigung aus:", "",
-                "1. SICHERUNG", "   • Wiederherstellungspunkt „Vor PC-Purge Bereinigung“",
+                "AKTIONSPLAN VOM " + DateTime.Now.ToString("dd.MM.yyyy HH:mm"),
+                "Noch ist nichts verändert. Nach deiner Bestätigung passiert Folgendes:", "",
+                "1. SICHERUNG", "   • Wiederherstellungspunkt „Vor PC-Purge Bereinigung“" + (Rechte.IstAdmin ? "" : " (nur als Administrator möglich)"),
                 @"   • Registry-Export (Run, RunOnce, Uninstall, Services) nach C:\PC-Purge_Backup\"
             };
-            if (auswahl.Any(f => f.Art == Massnahme.AppEntfernen && f.Risiko == Risiko.Pruefen)) z.Add("   • Eigene Mediendateien aus den ausgewählten Apps sichern");
+            if (auswahl.Any(f => f.Art == Massnahme.AppEntfernen || f.VorherSichern)) z.Add("   • Kopie der App-Daten und verwaisten Ordner");
+            z.Add("   Gelöschte Caches, Papierkorb und Emulatoren lassen sich nicht wiederherstellen.");
             z.Add(""); z.Add("2. GEPLANTE SCHRITTE (" + auswahl.Count + ")");
             foreach (var g in auswahl.GroupBy(f => f.Kategorie).OrderBy(g => g.Key))
             {

@@ -31,6 +31,13 @@ namespace PCPurge
         }
     }
 
+    /// <summary>Ordner mit eigenen Programmen: fehlende Signaturen sind dort normal.</summary>
+    public static class Vertrauen
+    {
+        public static readonly string[] Ordner = { @"D:\Projekte" };
+        public static bool Gilt(string pfad) { return pfad.IndexOf(@"\..") < 0 && Ordner.Any(o => Orte.LiegtIn(pfad, o)); }
+    }
+
     /// <summary>Sperrliste: Was hier hängen bleibt, darf niemals zum Löschen angeboten werden.</summary>
     public static class Schutz
     {
@@ -60,7 +67,7 @@ namespace PCPurge
             Orte.Profil, Orte.Local, Orte.Roaming, Orte.LocalLow, Orte.ProgramData, Orte.Programme, Orte.Programme86,
             Path.Combine(Orte.Profil, "AppData"), Path.Combine(Orte.Local, "Packages"), Path.Combine(Orte.Local, "Programs"), Path.Combine(Orte.Local, "Microsoft"), Path.Combine(Orte.Roaming, "Microsoft"),
         };
-        static readonly string[] tabuNamen = { "System Volume Information", "Boot", "EFI", "Recovery", "bootmgr", "BOOTNXT", "pagefile.sys", "swapfile.sys", "hiberfil.sys" };
+        static readonly string[] tabuNamen = { "PC-Purge_Backup", "System Volume Information", "Boot", "EFI", "Recovery", "bootmgr", "BOOTNXT", "pagefile.sys", "swapfile.sys", "hiberfil.sys" };
         static readonly string[] browserCache = { "Cache", "Code Cache", "GPUCache", "cache2" };
 
         /// <summary>Liefert den Sperrgrund oder null, wenn der Pfad angeboten werden darf.</summary>
@@ -72,6 +79,7 @@ namespace PCPurge
             string p;
             try { p = Path.GetFullPath(roh).TrimEnd('\\'); } catch { return "ungültiger Pfad"; }
             if (p.Length <= 3) return "ganzes Laufwerk";
+            foreach (var v in Vertrauen.Ordner) if (Orte.LiegtIn(p, v) || Orte.LiegtIn(v, p)) return "eigener Projektordner";
             string ersterTeil = p.Substring(3).Split('\\')[0];
             if (tabuNamen.Any(n => n.Equals(ersterTeil, StringComparison.OrdinalIgnoreCase))) return "Systemdatei";
             if (erlaubtTief.Any(e => Orte.LiegtIn(p, e))) return Umleitung(p);

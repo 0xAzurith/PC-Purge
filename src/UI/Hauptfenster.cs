@@ -52,10 +52,10 @@ namespace PCPurge
     public class Hauptfenster
     {
         public readonly Window Fenster;
-        readonly List<LaufwerkAnzeige> laufwerke;
+        List<LaufwerkAnzeige> laufwerke;
         List<Fund> funde = new List<Fund>();
         ListCollectionView sicht;
-        CancellationTokenSource abbruch;
+        CancellationTokenSource abbruch; bool bereinigt;
         int seite; Risiko? filter; bool gescannt;
 
         static readonly string[] titel = { "", "Speicher & Reste", "Bloatware & Autostart", "Sicherheit & Optimierung" };
@@ -78,7 +78,7 @@ namespace PCPurge
             DunklerTitel(Fenster);
             Fenster.Icon = BitmapFrame.Create(Ressource("PC-Purge.ico"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             E<Image>("Logo").Source = BitmapFrame.Create(Ressource("PC-Purge.png"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-            E<TextBlock>("VersionText").Text = "Version " + Version + " · Vorschau";
+            E<TextBlock>("VersionText").Text = "Version " + Version;
             E<TextBlock>("AdminText").Text = Rechte.IstAdmin ? "Läuft mit Administratorrechten. Alle Prüfungen sind möglich." : "Ohne Administratorrechte. Einige Prüfungen (WinSxS, Defender-Ausnahmen) entfallen.";
             E<Button>("AdminKnopf").Visibility = Rechte.IstAdmin ? Visibility.Collapsed : Visibility.Visible;
             E<Button>("AdminKnopf").Click += (s, e) => AlsAdmin();
@@ -92,11 +92,15 @@ namespace PCPurge
                 E<RadioButton>("F" + i).Checked += (s, e) => { filter = n == 0 ? (Risiko?)null : (Risiko)(n - 1); Filtere(); };
             }
             E<Button>("ScanKnopf").Click += (s, e) => { if (abbruch != null) abbruch.Cancel(); else Scannen(); };
-            E<Button>("PurgeKnopf").Click += (s, e) => ZeigeVorschau();
+            E<Button>("PurgeKnopf").Click += (s, e) => Bereinigen();
             E<Button>("DefenderKnopf").Click += (s, e) => DefenderPruefen();
             E<Button>("AlleSicheren").Click += (s, e) => { if (sicht != null) foreach (var f in sicht.Cast<Fund>().Where(f => f.Risiko == Risiko.Sicher).ToList()) f.Gewaehlt = true; };
             E<Button>("KeineWahl").Click += (s, e) => { if (sicht != null) foreach (var f in sicht.Cast<Fund>().ToList()) f.Gewaehlt = false; };
-            Fenster.Closing += (s, e) => { if (abbruch != null) abbruch.Cancel(); };
+            Fenster.Closing += (s, e) =>
+            {
+                if (abbruch != null) abbruch.Cancel();
+                if (bereinigt) { e.Cancel = true; Status("Der laufende Punkt wird noch sauber beendet. Danach kannst du das Fenster schließen."); }
+            };
             ZeigeSeite(0);
         }
 
@@ -171,7 +175,8 @@ namespace PCPurge
         void Arbeitet(bool ja)
         {
             E<ProgressBar>("Balken").Visibility = ja ? Visibility.Visible : Visibility.Hidden;
-            E<Button>("ScanKnopf").Content = ja ? "Abbrechen" : "System scannen";
+            E<Button>("ScanKnopf").Content = ja ? (bereinigt ? "Anhalten" : "Abbrechen") : "System scannen";
+            E<DockPanel>("SeiteFunde").IsEnabled = !ja || !bereinigt;
             E<Button>("DefenderKnopf").IsEnabled = !ja; E<Button>("AdminKnopf").IsEnabled = !ja; E<ItemsControl>("Laufwerke").IsEnabled = !ja;
             Summe();
         }
@@ -197,15 +202,57 @@ namespace PCPurge
             finally { abbruch = null; Arbeitet(false); }
         }
 
-        void ZeigeVorschau() { ZeigeText("Vorschau der Bereinigung", Vorschau.Text(funde.Where(f => f.Gewaehlt).ToList()), "PC-Purge-Vorschau.txt"); }
+        async void Bereinigen()
+        {
+            var wahl = funde.Where(f => f.Gewaehlt).ToList(); if (wahl.Count == 0 || abbruch != null) return;
+            int heikel = wahl.Count(f => f.Risiko != Risiko.Sicher);
+            string warnung = heikel == 0 ? null : heikel == 1 ? "Ich habe den mit „Prüfen“ oder „Verdächtig“ markierten Punkt geprüft." : "Ich habe die " + heikel + " mit „Prüfen“ oder „Verdächtig“ markierten Punkte geprüft.";
+            if (!ZeigeText("Bereinigung bestätigen", Vorschau.Text(wahl), "PC-Purge-Aktionsplan.txt", "Jetzt bereinigen", warnung)) return;
+            if (!Rechte.IstAdmin)
+            {
+                var a = MessageBox.Show(Fenster, "PC-Purge läuft ohne Administratorrechte. Deshalb ist kein Wiederherstellungspunkt möglich, und einige Punkte werden übersprungen.\n\nJetzt als Administrator neu starten? (empfohlen)\n\nJa = neu starten und danach noch einmal scannen\nNein = ohne Wiederherstellungspunkt bereinigen\nAbbrechen = nichts tun", "Administratorrechte empfohlen", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning, MessageBoxResult.Yes);
+                if (a == MessageBoxResult.Yes) { AlsAdmin(); return; }
+                if (a != MessageBoxResult.No) return;
+            }
+            abbruch = new CancellationTokenSource(); bereinigt = true; Arbeitet(true);
+            LaufErgebnis erg = null; string fehler = null;
+            try
+            {
+                var t = abbruch.Token; IProgress<string> melder = new Progress<string>(s => { if (bereinigt) Status(s + " …"); });
+                Func<string, bool> frage = grund => !Rechte.IstAdmin || (bool)Fenster.Dispatcher.Invoke(new Func<bool>(() => MessageBox.Show(Fenster, "Der Wiederherstellungspunkt konnte nicht erstellt werden:\n" + grund + "\n\nTrotzdem bereinigen? Die Registry wurde bereits gesichert.", "Kein Wiederherstellungspunkt", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes));
+                erg = await Task.Run(() => Bereinigung.Starte(wahl, t, melder.Report, frage));
+            }
+            catch (OperationCanceledException) { fehler = "Bereinigung abgebrochen. Es wurde nichts verändert."; }
+            catch (SicherungFehlgeschlagen ex) { fehler = "Sicherung fehlgeschlagen, es wurde nichts verändert: " + ex.Message; MessageBox.Show(Fenster, ex.Message, "Bereinigung nicht gestartet", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            catch (Exception ex) { fehler = "Bereinigung unterbrochen: " + ex.Message; MessageBox.Show(Fenster, fehler, "PC-Purge", MessageBoxButton.OK, MessageBoxImage.Error); }
+            finally { abbruch = null; bereinigt = false; Arbeitet(false); }
+            if (erg == null) { Status(fehler); return; }
+            var fertig = new HashSet<Fund>(erg.Posten.Where(p => p.Ausgang == Ausgang.Erledigt && p.Fund.Art != Massnahme.DefenderPruefung).Select(p => p.Fund));
+            foreach (var f in wahl) f.Gewaehlt = false;
+            ZeigeFunde(funde.Where(f => !fertig.Contains(f)).ToList());
+            var gewaehlt = new HashSet<string>(laufwerke.Where(l => l.Gewaehlt).Select(l => l.Wurzel));
+            laufwerke = LaufwerkAnzeige.Alle(); foreach (var l in laufwerke) l.Gewaehlt = gewaehlt.Contains(l.Wurzel);
+            E<ItemsControl>("Laufwerke").ItemsSource = laufwerke;
+            Status("Bereinigung beendet: " + erg.Anzahl(Ausgang.Erledigt) + " erledigt, " + erg.Anzahl(Ausgang.Teilweise) + " teilweise, " + erg.Anzahl(Ausgang.Uebersprungen) + " übersprungen.");
+            ZeigeText("Ergebnis der Bereinigung", erg.Text(), "PC-Purge-Ergebnis.txt");
+        }
 
-        void ZeigeText(string ueberschrift, string text, string datei)
+        /// <param name="start">Beschriftung des Ausführen-Knopfs; ohne ihn ist das Fenster eine reine Anzeige.</param>
+        /// <param name="warnung">Muss vor dem Ausführen angehakt werden.</param>
+        bool ZeigeText(string ueberschrift, string text, string datei, string start = null, string warnung = null)
         {
             var kasten = new TextBox { Text = text, IsReadOnly = true, FontFamily = new FontFamily("Consolas"), FontSize = 13, Background = Brushes.Transparent, Foreground = Fenster.Foreground, BorderThickness = new Thickness(0), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, TextWrapping = TextWrapping.Wrap };
-            var speichern = new Button { Content = "Als Textdatei speichern…", Margin = new Thickness(0, 0, 10, 0) }; var zu = new Button { Content = "Schließen", IsCancel = true, IsDefault = true };
+            var speichern = new Button { Content = "Als Textdatei speichern…", Margin = new Thickness(0, 0, 10, 0) }; var zu = new Button { Content = start == null ? "Schließen" : "Abbrechen", IsCancel = true, IsDefault = true };
             var knoepfe = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
             knoepfe.Children.Add(speichern); knoepfe.Children.Add(zu); DockPanel.SetDock(knoepfe, Dock.Bottom);
-            var p = new DockPanel { Margin = new Thickness(24) }; p.Children.Add(knoepfe); p.Children.Add(kasten);
+            Button los = null; CheckBox ok = null;
+            if (start != null)
+            {
+                los = new Button { Content = start, Margin = new Thickness(10, 0, 0, 0), Style = (Style)Fenster.FindResource("Haupt"), IsEnabled = warnung == null };
+                knoepfe.Children.Add(los);
+                if (warnung != null) { ok = new CheckBox { Content = warnung, Margin = new Thickness(0, 14, 0, 0) }; ok.Click += (s, e) => los.IsEnabled = ok.IsChecked == true; DockPanel.SetDock(ok, Dock.Bottom); }
+            }
+            var p = new DockPanel { Margin = new Thickness(24) }; p.Children.Add(knoepfe); if (ok != null) p.Children.Add(ok); p.Children.Add(kasten);
             var w = new Window { Title = ueberschrift, Owner = Fenster, Width = 860, Height = 600, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Fenster.Background, Foreground = Fenster.Foreground, FontFamily = Fenster.FontFamily, FontSize = 14, Icon = Fenster.Icon, Content = p, ShowInTaskbar = false };
             w.Resources.MergedDictionaries.Add(Fenster.Resources); DunklerTitel(w);
             speichern.Click += (s, e) =>
@@ -213,7 +260,8 @@ namespace PCPurge
                 var d = new Microsoft.Win32.SaveFileDialog { FileName = datei, Filter = "Textdatei|*.txt" };
                 if (d.ShowDialog(w) == true) try { File.WriteAllText(d.FileName, text, new UTF8Encoding(true)); } catch (Exception ex) { MessageBox.Show(w, "Speichern nicht möglich: " + ex.Message, "PC-Purge"); }
             };
-            w.ShowDialog();
+            if (los != null) los.Click += (s, e) => w.DialogResult = true;
+            return w.ShowDialog() == true;
         }
     }
 

@@ -88,6 +88,26 @@ namespace PCPurge
             return summe;
         }
 
+        public class Eintrag { public string Name; public bool IstOrdner, Verknuepfung, NurCloud; public long Groesse; public DateTime Zeit; }
+
+        /// <summary>Inhalt eines Ordners oder null, wenn er nicht vollständig lesbar ist.</summary>
+        public static List<Eintrag> Eintraege(string pfad)
+        {
+            var l = new List<Eintrag>(); FindData d;
+            IntPtr h = FindFirstFileExW(@"\\?\" + pfad.TrimEnd('\\') + @"\*", 1, out d, 0, IntPtr.Zero, 2);
+            if (h == new IntPtr(-1)) return null;
+            try
+            {
+                do
+                {
+                    if (d.Name == "." || d.Name == "..") continue;
+                    l.Add(new Eintrag { Name = d.Name, IstOrdner = (d.Attribute & 0x10) != 0, Verknuepfung = (d.Attribute & 0x400) != 0 && (d.Reparse == 0xA0000003 || d.Reparse == 0xA000000C), NurCloud = (d.Attribute & (0x400000 | 0x1000)) != 0, Groesse = ((long)d.Hoch << 32) | d.Tief, Zeit = DateTime.FromFileTime(Math.Max(0, d.Geschrieben)) });
+                } while (FindNextFileW(h, out d));
+                return Marshal.GetLastWin32Error() == 18 ? l : null;
+            }
+            finally { FindClose(h); }
+        }
+
         public static IEnumerable<string> Unterordner(string p)
         {
             try { return Directory.GetDirectories(p); } catch { return new string[0]; }

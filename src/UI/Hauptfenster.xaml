@@ -119,7 +119,7 @@
         <TextBlock Text="Laufwerke &amp; Übersicht" FontSize="24" FontWeight="SemiBold"/>
         <TextBlock Text="Wähle aus, welche Laufwerke untersucht werden sollen." Foreground="{StaticResource Grau}" Margin="0,4,0,16"/>
         <Border Background="#1F2DD4BF" CornerRadius="8" Padding="14,10" Margin="0,0,0,18">
-          <TextBlock TextWrapping="Wrap"><Run FontWeight="SemiBold" Foreground="#2DD4BF" Text="Vorschau-Modus: "/><Run Text="Diese Version sucht nur. Sie löscht, deinstalliert und verändert nichts."/></TextBlock></Border>
+          <TextBlock TextWrapping="Wrap"><Run FontWeight="SemiBold" Foreground="#2DD4BF" Text="Sicher: "/><Run Text="Der Scan verändert nichts. Bereinigt wird nur, was du anhakst und bestätigst; vorher wird automatisch gesichert."/></TextBlock></Border>
         <ItemsControl x:Name="Laufwerke">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate><DataTemplate>
@@ -175,7 +175,7 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="ScanKnopf" Style="{StaticResource Haupt}" Content="System scannen" Margin="0,0,10,0" MinWidth="150"/>
-          <Button x:Name="PurgeKnopf" Content="Ausgewählte bereinigen (Vorschau)" IsEnabled="False"/></StackPanel>
+          <Button x:Name="PurgeKnopf" Content="Ausgewählte bereinigen" IsEnabled="False"/></StackPanel>
         <StackPanel Margin="0,0,24,0">
           <TextBlock x:Name="SummeText" FontSize="18" FontWeight="SemiBold" Text="0 B freizugeben"/>
           <TextBlock x:Name="StatusText" Foreground="{StaticResource Grau}" FontSize="13" Text="Bereit. Noch kein Scan durchgeführt." TextTrimming="CharacterEllipsis"/>

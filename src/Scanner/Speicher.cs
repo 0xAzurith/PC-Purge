@@ -37,6 +37,10 @@ namespace PCPurge
         /// <summary>Misst Pfade und legt daraus einen Fund an, sofern er groß genug ist.</summary>
         static void Cache(ScanKontext x, string gruppe, string titel, Risiko r, string details, long minimum, DateTime? aelterAls, params string[] pfade)
         {
+            CacheP(x, gruppe, titel, r, details, minimum, aelterAls, new string[0], pfade);
+        }
+        static void CacheP(ScanKontext x, string gruppe, string titel, Risiko r, string details, long minimum, DateTime? aelterAls, string[] prozesse, string[] pfade)
+        {
             long summe = 0; var da = new List<string>(); bool luecke = false;
             foreach (var p in pfade.Where(p => x.LaufwerkGewaehlt(p) && (Directory.Exists(p) || File.Exists(p))))
             {
@@ -50,7 +54,7 @@ namespace PCPurge
                 return;
             }
             if (luecke && !x.IstAdmin) details += " Größe ohne Administratorrechte evtl. unvollständig.";
-            x.Add(new Fund { Kategorie = Kategorie.A, Gruppe = gruppe, Titel = titel, Pfade = da, Pfad = string.Join("  |  ", da), Groesse = summe, Risiko = r, Art = Massnahme.Loeschen, Details = details, Aktion = aelterAls.HasValue ? "Ältere Dateien löschen" : "Inhalt löschen" });
+            x.Add(new Fund { Kategorie = Kategorie.A, Gruppe = gruppe, Titel = titel, Pfade = da, Pfad = string.Join("  |  ", da), Groesse = summe, Risiko = r, Art = Massnahme.Loeschen, NurInhalt = true, AelterAls = aelterAls, Prozesse = prozesse, Details = details, Aktion = aelterAls.HasValue ? "Ältere Dateien löschen" : "Inhalt löschen" });
         }
 
         static void Papierkoerbe(ScanKontext x)
@@ -58,7 +62,7 @@ namespace PCPurge
             foreach (var l in x.Laufwerke)
             {
                 long g = Papierkorb.Groesse(l);
-                if (g > MB) x.Add(new Fund { Kategorie = Kategorie.A, Gruppe = "Datenmüll", Titel = "Papierkorb auf " + l.TrimEnd('\\'), Pfad = l + "$Recycle.Bin", Groesse = g, Risiko = Risiko.Pruefen, Art = Massnahme.System, Details = "Vorher hineinschauen: Danach sind die Dateien endgültig weg.", Aktion = "Papierkorb leeren" });
+                if (g > MB) x.Add(new Fund { Kategorie = Kategorie.A, Gruppe = "Datenmüll", Titel = "Papierkorb auf " + l.TrimEnd('\\'), Pfad = l + "$Recycle.Bin", Groesse = g, Risiko = Risiko.Pruefen, Art = Massnahme.System, Details = "Vorher hineinschauen: Danach sind die Dateien endgültig weg.", Aktion = "Papierkorb leeren", Tun = y => y.PapierkorbLeeren(l) });
             }
         }
 
@@ -67,7 +71,7 @@ namespace PCPurge
             var f = new DirectoryInfo(Orte.SystemLaufwerk).GetFiles("hiberfil.sys").FirstOrDefault();
             if (f == null) return;
             bool akku = (SystemInformation.PowerStatus.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) == 0;
-            x.Add(new Fund { Kategorie = Kategorie.A, Gruppe = "System", Titel = "Ruhezustand und Schnellstart", Pfad = f.FullName, Groesse = f.Length, Risiko = akku ? Risiko.Pruefen : Risiko.Sicher, Art = Massnahme.System, Details = akku ? "Laptop: Der Ruhezustand sichert offene Arbeit bei leerem Akku." : "Normaler Standby bleibt erhalten, der PC startet etwas langsamer.", Aktion = "Abschalten (powercfg -h off)" });
+            x.Add(new Fund { Kategorie = Kategorie.A, Gruppe = "System", Titel = "Ruhezustand und Schnellstart", Pfad = f.FullName, Groesse = f.Length, Risiko = akku ? Risiko.Pruefen : Risiko.Sicher, Art = Massnahme.System, Details = akku ? "Laptop: Der Ruhezustand sichert offene Arbeit bei leerem Akku." : "Normaler Standby bleibt erhalten, der PC startet etwas langsamer.", Aktion = "Abschalten (powercfg -h off)", Tun = l => l.RuhezustandAus() });
         }
 
         static void WindowsCaches(ScanKontext x)
@@ -81,7 +85,7 @@ namespace PCPurge
             foreach (var n in new[] { "Windows.old", "$Windows.~BT", "$Windows.~WS" })
             {
                 string p = Orte.SystemLaufwerk + n;
-                if (Directory.Exists(p)) x.Add(new Fund { Kategorie = Kategorie.A, Gruppe = "System", Titel = "Reste eines Windows-Upgrades: " + n, Pfad = p, Pfade = { p }, Groesse = Ordner.Messen(p, x.Abbruch).Groesse, Risiko = Risiko.Pruefen, Art = Massnahme.System, Details = "Danach ist keine Rückkehr zur alten Windows-Version möglich.", Aktion = "Über die Datenträgerbereinigung entfernen" });
+                if (Directory.Exists(p)) x.Add(new Fund { Kategorie = Kategorie.A, Gruppe = "System", Titel = "Reste eines Windows-Upgrades: " + n, Pfad = p, Pfade = { p }, Groesse = Ordner.Messen(p, x.Abbruch).Groesse, Risiko = Risiko.Pruefen, Art = Massnahme.System, Details = "Bitte über Einstellungen > System > Speicher > Temporäre Dateien entfernen. Danach ist keine Rückkehr zur alten Version möglich." });
             }
         }
 
@@ -98,16 +102,16 @@ namespace PCPurge
         static void Apps(ScanKontext x)
         {
             const string g = "Programm-Caches";
-            foreach (var b in new[] { new[] { "Brave", @"BraveSoftware\Brave-Browser" }, new[] { "Chrome", @"Google\Chrome" }, new[] { "Edge", @"Microsoft\Edge" }, new[] { "Vivaldi", "Vivaldi" } })
+            foreach (var b in new[] { new[] { "Brave", @"BraveSoftware\Brave-Browser", "brave" }, new[] { "Chrome", @"Google\Chrome", "chrome" }, new[] { "Edge", @"Microsoft\Edge", "msedge" }, new[] { "Vivaldi", "Vivaldi", "vivaldi" } })
             {
                 var pfade = Ordner.Unterordner(Orte.L(b[1] + @"\User Data")).Where(p => Regex.IsMatch(Path.GetFileName(p), @"^(Default|Profile \d+)$"))
                     .SelectMany(p => new[] { "Cache", "Code Cache", "GPUCache" }.Select(c => Path.Combine(p, c))).ToArray();
-                Cache(x, g, b[0] + ": Browser-Cache", Risiko.Sicher, "Passwörter, Lesezeichen und Anmeldungen bleiben. Browser vorher schließen.", 20 * MB, null, pfade);
+                CacheP(x, g, b[0] + ": Browser-Cache", Risiko.Sicher, "Passwörter, Lesezeichen und Anmeldungen bleiben. Browser vorher schließen.", 20 * MB, null, new[] { b[2] }, pfade);
             }
-            Cache(x, g, "Firefox: Browser-Cache", Risiko.Sicher, "Passwörter und Lesezeichen bleiben.", 20 * MB, null, Ordner.Unterordner(Orte.L(@"Mozilla\Firefox\Profiles")).Select(p => Path.Combine(p, "cache2")).ToArray());
-            Cache(x, g, "Discord-Cache", Risiko.Sicher, "Bilder und Videos werden bei Bedarf neu geladen.", 20 * MB, null, Path.Combine(Orte.Roaming, @"discord\Cache"), Path.Combine(Orte.Roaming, @"discord\Code Cache"), Path.Combine(Orte.Roaming, @"discord\GPUCache"));
+            CacheP(x, g, "Firefox: Browser-Cache", Risiko.Sicher, "Passwörter und Lesezeichen bleiben. Browser vorher schließen.", 20 * MB, null, new[] { "firefox" }, Ordner.Unterordner(Orte.L(@"Mozilla\Firefox\Profiles")).Select(p => Path.Combine(p, "cache2")).ToArray());
+            CacheP(x, g, "Discord-Cache", Risiko.Sicher, "Wird bei Bedarf neu geladen. Discord vorher schließen.", 20 * MB, null, new[] { "Discord" }, new[] { Path.Combine(Orte.Roaming, @"discord\Cache"), Path.Combine(Orte.Roaming, @"discord\Code Cache"), Path.Combine(Orte.Roaming, @"discord\GPUCache") });
             var spotify = Ordner.Unterordner(Orte.L("Packages")).Where(p => Path.GetFileName(p).StartsWith("SpotifyAB.")).Select(p => Path.Combine(p, @"LocalCache\Spotify\Data")).Concat(new[] { Orte.L(@"Spotify\Data"), Orte.L(@"Spotify\Storage") }).ToArray();
-            Cache(x, g, "Spotify-Cache", Risiko.Pruefen, "Enthält auch Musik, die du zum Offline-Hören geladen hast.", 50 * MB, null, spotify);
+            CacheP(x, g, "Spotify-Cache", Risiko.Pruefen, "Enthält auch Musik, die du zum Offline-Hören geladen hast. Spotify vorher schließen.", 50 * MB, null, new[] { "Spotify" }, spotify);
         }
 
         static void Entwickler(ScanKontext x)
@@ -124,7 +128,7 @@ namespace PCPurge
             foreach (var avd in Ordner.Unterordner(Path.Combine(p, @".android\avd")).Where(d => d.EndsWith(".avd") && x.LaufwerkGewaehlt(d)))
             {
                 var i = Ordner.Messen(avd, x.Abbruch);
-                x.Add(new Fund { Kategorie = Kategorie.A, Gruppe = g, Titel = "Android-Emulator " + Path.GetFileNameWithoutExtension(avd), Pfade = { avd }, Groesse = i.Groesse, Risiko = Risiko.Pruefen, Art = Massnahme.Loeschen, Details = "Zuletzt verändert am " + i.Neueste.ToString("dd.MM.yyyy") + ". Alle Daten im Emulator gehen verloren.", Aktion = "Emulator löschen" });
+                x.Add(new Fund { Kategorie = Kategorie.A, Gruppe = g, Titel = "Android-Emulator " + Path.GetFileNameWithoutExtension(avd), Pfade = new[] { avd, Path.ChangeExtension(avd, ".ini") }.ToList(), Pfad = avd, Prozesse = new[] { "qemu-system.*", "emulator.*" }, Groesse = i.Groesse, Risiko = Risiko.Pruefen, Art = Massnahme.Loeschen, Details = "Zuletzt verändert am " + i.Neueste.ToString("dd.MM.yyyy") + ". Alle Daten im Emulator gehen verloren.", Aktion = "Emulator löschen" });
             }
             string docker = Orte.L(@"Docker\wsl");
             if (Directory.Exists(docker) && x.LaufwerkGewaehlt(docker))
@@ -196,7 +200,7 @@ namespace PCPurge
             int code; string t = Befehl.Lesen(Orte.W(@"System32\Dism.exe"), "/Online /English /Cleanup-Image /AnalyzeComponentStore", x.Abbruch, 600, out code);
             if (code != 0) throw new Exception("DISM meldet Fehler " + code);
             var m = Regex.Match(t, @"Number of Reclaimable Packages\s*:\s*(\d+)"); bool ja = Regex.IsMatch(t, @"Cleanup Recommended\s*:\s*Yes");
-            x.Add(new Fund { Kategorie = Kategorie.A, Gruppe = "System", Titel = "Windows-Komponentenspeicher (WinSxS)", Pfad = Orte.W("WinSxS"), Risiko = ja ? Risiko.Sicher : Risiko.Info, Art = Massnahme.System, Details = ja ? (m.Success ? m.Groups[1].Value : "Einige") + " überholte Update-Pakete. Die Ersparnis steht erst danach fest." : "Keine Bereinigung nötig.", Aktion = "Mit Windows (DISM) bereinigen" });
+            x.Add(new Fund { Kategorie = Kategorie.A, Gruppe = "System", Titel = "Windows-Komponentenspeicher (WinSxS)", Pfad = Orte.W("WinSxS"), Risiko = ja ? Risiko.Sicher : Risiko.Info, Art = Massnahme.System, Details = ja ? (m.Success ? m.Groups[1].Value : "Einige") + " überholte Update-Pakete. Die Ersparnis steht erst danach fest." : "Keine Bereinigung nötig.", Aktion = "Mit Windows (DISM) bereinigen", Tun = l => l.WinSxSBereinigen() });
         }
     }
 }

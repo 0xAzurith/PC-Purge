@@ -5,13 +5,13 @@ $ErrorActionPreference='Stop'
 $w=$PSScriptRoot; $aus="$w\build"; New-Item -ItemType Directory -Force $aus | Out-Null
 $v=[IO.File]::ReadAllText("$w\VERSION").Trim()
 
-# Sicherung fuer den Vorschau-Modus: Im Programm darf kein Befehl stehen, der loescht oder veraendert.
+# Loeschende und veraendernde Befehle sind nur in src\Kern\Bereinigung.cs erlaubt.
 $verboten='File\.Delete|Directory\.Delete|File\.Move|Directory\.Move|\.DeleteSubKey|\.DeleteValue|CreateSubKey|\bRegistryKey?\.SetValue|\bk\.SetValue|RemovePackage|InvokeMethod|\.Delete\('
 $quellen=Get-ChildItem "$w\src" -Recurse -Filter *.cs
-$treffer=$quellen | Select-String -Pattern $verboten
-if($treffer){ $treffer | % { Write-Host $_ }; throw 'Vorschau-Modus verletzt: Das Programm enthaelt veraendernde Befehle.' }
+$treffer=$quellen | ? Name -ne 'Bereinigung.cs' | Select-String -Pattern $verboten
+if($treffer){ $treffer | % { Write-Host $_ }; throw 'Veraendernde Befehle ausserhalb von Bereinigung.cs gefunden.' }
 
-[IO.File]::WriteAllText("$aus\Version.g.cs","[assembly: System.Reflection.AssemblyVersion(`"$v.0`")][assembly: System.Reflection.AssemblyTitle(`"PC-Purge`")][assembly: System.Reflection.AssemblyProduct(`"PC-Purge`")]")
+[IO.File]::WriteAllText("$aus\Version.g.cs","[assembly: System.Reflection.AssemblyVersion(`"$v.0`")][assembly: System.Reflection.AssemblyFileVersion(`"$v.0`")][assembly: System.Runtime.Versioning.TargetFramework(`".NETFramework,Version=v4.8`")][assembly: System.Reflection.AssemblyTitle(`"PC-Purge`")][assembly: System.Reflection.AssemblyProduct(`"PC-Purge`")]")
 $fw="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $param=@('/nologo','/codepage:65001','/platform:x64','/optimize','/warnaserror','/nowarn:649,169,1701,1702',
   "/resource:$w\src\UI\Hauptfenster.xaml,Hauptfenster.xaml","/resource:$w\assets\PC-Purge.ico,PC-Purge.ico","/resource:$w\assets\PC-Purge.png,PC-Purge.png",

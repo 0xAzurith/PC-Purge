@@ -15,6 +15,4 @@ PC-Purge is **freeware**. Its source code is public so that anyone can check wha
 - sell PC-Purge or charge for access to it;
 - publish modified versions.
 
-Donations are voluntary and do not affect these terms.
-
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. TO THE EXTENT PERMITTED BY LAW, THE AUTHOR IS NOT LIABLE FOR ANY DAMAGE OR DATA LOSS ARISING FROM ITS USE. Mandatory statutory rights remain unaffected.

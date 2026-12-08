@@ -5,7 +5,6 @@
   <p>Windows 10/11 · English & German · single EXE under 1 MB · nothing to install</p>
   <p><a href="https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe"><b>Download PC-Purge.exe</b></a> · <a href="https://0xazurith.github.io/PC-Purge/">Website</a></p>
   <p>Free forever · no ads, no account, no locked features</p>
-  <p>Like it? <a href="https://buymeacoffee.com/0xazurith">☕ Buy me a coffee</a></p>
 </div>
 
 ![Overview](docs/overview-en.png)
@@ -66,8 +65,6 @@ The EXE is not code-signed, so Windows SmartScreen may show a warning.
 ## Free for good
 
 PC-Purge is freeware. Every feature is free, permanently and without restrictions. There are no ads and no account, and the app sends no telemetry.
-
-If PC-Purge helped you, you are welcome to [buy me a coffee ☕](https://buymeacoffee.com/0xazurith). It is entirely voluntary and unlocks nothing: you already have everything.
 
 ## Build from source
 

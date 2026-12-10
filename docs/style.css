@@ -32,8 +32,8 @@
   --border: #d6dde5;
   --text: #16202b;
   --muted: #566372;
-  --accent: #0d7f72;
-  --accent-strong: #0a6a5f;
+  --accent: #0b766a;          /* ≥ 4,5:1 auch auf --bg-alt */
+  --accent-strong: #085c53;
   --accent-contrast: #ffffff;
   --ok-bg: #e2f6ea;
   --ok-text: #17703c;

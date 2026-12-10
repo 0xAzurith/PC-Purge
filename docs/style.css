@@ -104,6 +104,8 @@ p { margin: 0 0 1em; }
   font-weight: 700; font-size: 1.05rem; color: var(--text); text-decoration: none;
 }
 .brand:hover { color: var(--text); }
+.brand { min-width: 0; }
+.brand > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand__mark {
   display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 8px;
   background: var(--accent); color: var(--accent-contrast); font-size: .95rem; font-weight: 800;
@@ -125,7 +127,25 @@ p { margin: 0 0 1em; }
 .icon-btn:hover { border-color: var(--accent); }
 .nav-toggle { display: none; }
 
+/* Sprach-Umschalter (DE / EN), steht direkt neben dem Theme-Umschalter */
+.lang-switch {
+  display: inline-flex; flex: none; gap: 2px; padding: 2px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+}
+.lang-switch button {
+  height: calc(2.4rem - 6px); min-width: 2.1rem; padding: 0 .45rem;
+  border: 0; border-radius: 6px; background: transparent; color: var(--muted);
+  font: inherit; font-size: .8rem; font-weight: 700; letter-spacing: .04em; cursor: pointer;
+}
+.lang-switch button:hover { color: var(--text); }
+.lang-switch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast); }
+
 @media (max-width: 760px) {
+  .site-header__inner { gap: .5rem; }
+  /* Mobil: nur die jeweils andere Sprache als kompakter Knopf */
+  .lang-switch { padding: 0; }
+  .lang-switch button { height: calc(2.4rem - 2px); min-width: calc(2.4rem - 2px); padding: 0; }
+  .lang-switch button[aria-pressed="true"] { display: none; }
   .nav-toggle { display: grid; margin-left: auto; }
   .site-nav { margin-left: 0; position: absolute; inset: 100% 0 auto; display: none;
     background: var(--bg); border-bottom: 1px solid var(--border); }
@@ -279,26 +299,25 @@ p { margin: 0 0 1em; }
    PC-Purge-spezifische Ergänzungen
    ========================================================= */
 
-.brand__logo { width: 2rem; height: 2rem; border-radius: 8px; }
+.brand__logo { width: 2rem; height: 2rem; border-radius: 8px; flex: none; }
 
 /* Gut sichtbarer Rücklink zur Unternehmens-Hauptseite */
 .back-link {
-  display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem; white-space: nowrap;
   padding: .4rem .75rem; border-radius: 8px; border: 1px solid var(--border);
   color: var(--text); text-decoration: none; font-size: .9rem; font-weight: 600;
 }
 .back-link:hover { border-color: var(--accent); color: var(--text); }
+
+/* Mobil: Rücklink als eigene, volle Zeile unter Logo und Knöpfen */
 @media (max-width: 760px) {
-  .site-header__inner { gap: .5rem; }
-  .back-link { margin-left: auto; padding: .35rem .6rem; font-size: .85rem; }
-  .back-link + .nav-toggle { margin-left: 0; }
-  .site-header .icon-btn { width: 2.2rem; height: 2.2rem; }
+  html { scroll-padding-top: 7rem; }
+  .site-header__inner { flex-wrap: wrap; }
+  .back-link { order: 10; flex-basis: 100%; margin: 0 0 .6rem; padding: .4rem; font-size: .88rem; }
 }
-@media (max-width: 330px) { .back-link__text { display: none; } }
 
 .hero--product { padding-bottom: 2.5rem; }
 .hero--product h1 { max-width: 20ch; }
-.hero__note { font-size: .95rem; color: var(--muted); margin-top: 1rem; }
 
 .shot { border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow); width: 100%; }
 .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 1.25rem; margin-top: 2.5rem; }

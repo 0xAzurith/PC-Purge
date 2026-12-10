@@ -1,6 +1,7 @@
 /*
  * Setzt das Farbschema, bevor die Seite gezeichnet wird (verhindert kurzes Aufblitzen).
- * Standard: dunkel. Die Wahl wird nur lokal im Browser gespeichert (localStorage), nie übertragen.
+ * Standard beim ersten Besuch: immer dunkel (unabhängig von der Systemeinstellung).
+ * Eine eigene Wahl wird nur lokal im Browser gespeichert (localStorage "theme"), nie übertragen.
  */
 (function () {
   var theme = "dark";

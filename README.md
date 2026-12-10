@@ -88,7 +88,7 @@ The result is `build\PC-Purge.exe`; `-Test` also runs the automated tests. The b
 | `src/Scanner` | The scanners A–F |
 | `src/UI` | User interface |
 | `tests` | Automated tests and screenshot generator |
-| `docs` | Project website (GitHub Pages), same design as the main site |
+| `docs` | Project website (GitHub Pages) in English and German, same design as the main site. Texts are in `docs/translations.js` |
 
 PC-Purge is freeware with public source code. See [LICENSE.md](LICENSE.md) for the terms.
 

@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Only own files allowed: no external scripts, fonts or trackers. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>PC-Purge – the careful Windows cleaner</title>
 <meta name="description" content="PC-Purge finds junk, leftovers, bloatware and suspicious programs on Windows 10 and 11. It shows everything first and only touches what you confirm.">
-<meta name="theme-color" content="#0F1419">
+<meta name="theme-color" content="#0d1117">
 <meta property="og:type" content="website">
 <meta property="og:title" content="PC-Purge – the careful Windows cleaner">
 <meta property="og:description" content="Shows everything first. Only touches what you confirm. Free forever.">
@@ -13,86 +16,124 @@
 <meta property="og:image" content="https://0xazurith.github.io/PC-Purge/overview-en.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="logo.png">
-<style>
-:root{--bg:#0f1419;--card:#161d25;--line:#2a3542;--text:#e6edf3;--mute:#a3b1c2;--teal:#2dd4bf;--ink:#06251f}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
-.w{width:min(1080px,100% - 40px);margin:auto}
-a{color:var(--teal)}
-a:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:6px}
-header{display:flex;align-items:center;gap:12px;padding:20px 0}
-header img{width:36px;height:36px}
-header b{font-size:19px;margin-right:auto}
-header a{color:var(--mute);text-decoration:none;font-size:15px;margin-left:14px}
-header a:hover{color:var(--text)}
-.hero{padding:64px 0 24px;max-width:760px}
-h1{font-size:clamp(36px,6.4vw,60px);line-height:1.08;letter-spacing:-.02em;margin:0 0 20px;text-wrap:balance}
-h2{font-size:clamp(26px,4vw,34px);line-height:1.2;margin:0 0 12px;text-wrap:balance}
-h3{font-size:18px;margin:0 0 6px}
-p{margin:0 0 14px}
-.lead{font-size:20px;color:var(--mute)}
-.mute{color:var(--mute)}
-.btn{display:inline-block;background:var(--teal);color:var(--ink);font-weight:700;text-decoration:none;padding:15px 28px;border-radius:10px;font-size:18px}
-.btn:hover{background:#5eead4}
-.row{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px}
-.small{font-size:15px;color:var(--mute)}
-.shot{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
-section{padding:72px 0 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:32px 36px;margin-top:28px}
-.grid p{color:var(--mute);margin:0}
-.safe{border-left:3px solid var(--teal);padding-left:18px}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:20px;margin-top:28px}
-.note{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin-top:24px}
-footer{margin-top:80px;border-top:1px solid var(--line);padding:26px 0 44px;color:var(--mute);font-size:15px}
-footer a{color:var(--mute);margin-right:18px}
-@media(max-width:560px){header a.opt{display:none}.hero{padding-top:36px}.btn{width:100%;text-align:center}section{padding-top:56px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-</style>
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
 </head>
 <body>
-<div class="w">
-<header><img src="logo.png" alt=""><b>PC-Purge</b><a class="opt" href="#safety">Safety</a><a class="opt" href="#free">Free forever</a><a href="https://github.com/0xAzurith/PC-Purge">GitHub</a></header>
-<main>
-<div class="hero">
-<h1>Clean up Windows without crossing your fingers</h1>
-<p class="lead">PC-Purge finds junk, leftovers, bloatware and suspicious programs. It shows you everything first and only touches what you confirm.</p>
-<div class="row"><a class="btn" href="https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe">Download PC-Purge.exe</a></div>
-<p class="small">Free forever, no strings attached. Windows 10 and 11, under 1 MB, nothing to install. English and German.</p>
-</div>
-<img class="shot" src="overview-en.png" width="1184" height="741" alt="PC-Purge overview with drives and scan results, sorted into safe, review and suspicious">
+<a class="skip-link" href="#main">Skip to content</a>
 
-<section><h2>What it looks for</h2>
-<div class="grid">
-<div><h3>Junk and space hogs</h3><p>Temp files, update leftovers, browser, graphics and developer caches, and your largest folders.</p></div>
-<div><h3>Program leftovers</h3><p>Dead uninstall and startup entries, and folders of software that is long gone.</p></div>
-<div><h3>Security</h3><p>Unsigned programs in odd places, risky Defender exclusions, adware and forced browser extensions.</p></div>
-<div><h3>Bloatware</h3><p>Preinstalled apps you never asked for, plus telemetry services and tasks.</p></div>
-<div><h3>Startup</h3><p>Everything that starts with Windows, and how much memory it uses.</p></div>
-<div><h3>Windows settings</h3><p>Simple switches for ads, privacy and performance.</p></div>
-</div></section>
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="./">
+      <img class="brand__logo" src="logo.png" alt="" width="32" height="32">
+      <span>PC-Purge</span>
+    </a>
+    <!-- PLATZHALTER: Adresse der Unternehmens-Hauptseite (company-website). Funktioniert erst,
+         wenn dort GitHub Pages aktiviert ist; bei eigener Domain hier anpassen. -->
+    <a class="back-link" href="https://0xazurith.github.io/company-website/" title="Back to the main site with all tools">← <span class="back-link__text">Main site</span></a>
+    <button class="icon-btn nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">☰</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+      <ul>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#safety">Safety</a></li>
+        <li><a href="#free">Free forever</a></li>
+        <li><a href="https://github.com/0xAzurith/PC-Purge">GitHub</a></li>
+      </ul>
+    </nav>
+    <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch color theme">☀</button>
+  </div>
+</header>
 
-<section id="safety"><h2>Built to be careful</h2>
-<p class="mute">A cleaner can do damage. These rules are built in.</p>
-<div class="grid">
-<div class="safe"><h3>You decide</h3><p>Scanning changes nothing and nothing is preselected. Every cleanup shows a plan you have to confirm.</p></div>
-<div class="safe"><h3>Restore point</h3><p>Created before each cleanup when run as administrator. If Windows can't create one, PC-Purge asks first.</p></div>
-<div class="safe"><h3>Registry backup</h3><p>Important registry areas are exported beforehand. If that fails, the cleanup doesn't start.</p></div>
-<div class="safe"><h3>Off-limits areas</h3><p>System files, personal folders, SSH keys, browser profiles and Git projects are never deleted.</p></div>
-<div class="safe"><h3>Protected services</h3><p>Defender, Windows Update, audio, graphics, network and VPN services are never disabled.</p></div>
-<div class="safe"><h3>No tracking</h3><p>No account, no ads and no telemetry. What PC-Purge finds stays on your PC.</p></div>
-</div>
-<div class="two"><img class="shot" loading="lazy" src="storage-en.png" width="1184" height="741" alt="List of findings with safe and review labels"><img class="shot" loading="lazy" src="security-en.png" width="1184" height="741" alt="Security findings, including one marked suspicious"></div>
-<p class="small" style="margin-top:12px">Screenshots show sample data.</p>
-<div class="note"><b>Good to know:</b> deleted caches, temporary files and Recycle Bin contents can't be restored, not even with a restore point. The app isn't code-signed, so Windows SmartScreen may show a warning.</div>
-</section>
+<main id="main">
+  <section class="hero hero--product">
+    <div class="container">
+      <p class="eyebrow">System utility · Windows 10 &amp; 11</p>
+      <h1>Clean up Windows without crossing your fingers</h1>
+      <p class="lead">PC-Purge finds junk, leftovers, bloatware and suspicious programs. It shows you everything first and only touches what you confirm.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe">Download PC-Purge.exe</a>
+        <a class="btn btn--ghost" href="#safety">How it stays safe</a>
+      </div>
+      <ul class="hero__facts">
+        <li>Free forever</li>
+        <li>Under 1 MB, nothing to install</li>
+        <li>English &amp; German</li>
+      </ul>
+    </div>
+  </section>
 
-<section id="free"><h2>Free forever</h2>
-<p class="lead" style="max-width:640px">PC-Purge is freeware. You get every feature, for good, with no ads and nothing to unlock.</p>
-<div class="row"><a class="btn" href="https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe">Download PC-Purge.exe</a></div>
-</section>
+  <div class="container">
+    <img class="shot" src="overview-en.png" width="1184" height="741" alt="PC-Purge overview with drives and scan results, sorted into safe, review and suspicious">
+  </div>
+
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section__head">
+        <p class="eyebrow">Features</p>
+        <h2>What it looks for</h2>
+      </div>
+      <div class="grid grid--six">
+        <article class="card"><div class="card__icon" aria-hidden="true">▤</div><h3>Junk and space hogs</h3><p class="muted">Temp files, update leftovers, browser, graphics and developer caches, and your largest folders.</p></article>
+        <article class="card"><div class="card__icon" aria-hidden="true">⌫</div><h3>Program leftovers</h3><p class="muted">Dead uninstall and startup entries, and folders of software that is long gone.</p></article>
+        <article class="card"><div class="card__icon" aria-hidden="true">⛨</div><h3>Security</h3><p class="muted">Unsigned programs in odd places, risky Defender exclusions, adware and forced browser extensions.</p></article>
+        <article class="card"><div class="card__icon" aria-hidden="true">▣</div><h3>Bloatware</h3><p class="muted">Preinstalled apps you never asked for, plus telemetry services and tasks.</p></article>
+        <article class="card"><div class="card__icon" aria-hidden="true">⏻</div><h3>Startup</h3><p class="muted">Everything that starts with Windows, and how much memory it uses.</p></article>
+        <article class="card"><div class="card__icon" aria-hidden="true">⚙</div><h3>Windows settings</h3><p class="muted">Simple switches for ads, privacy and performance.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--alt" id="safety">
+    <div class="container">
+      <div class="section__head">
+        <p class="eyebrow">Safety</p>
+        <h2>Built to be careful</h2>
+        <p class="muted">A cleaner can do damage. These rules are built in.</p>
+      </div>
+      <div class="grid grid--six">
+        <article class="card card--safe"><h3>You decide</h3><p class="muted">Scanning changes nothing and nothing is preselected. Every cleanup shows a plan you have to confirm.</p></article>
+        <article class="card card--safe"><h3>Restore point</h3><p class="muted">Created before each cleanup when run as administrator. If Windows can't create one, PC-Purge asks first.</p></article>
+        <article class="card card--safe"><h3>Registry backup</h3><p class="muted">Important registry areas are exported beforehand. If that fails, the cleanup doesn't start.</p></article>
+        <article class="card card--safe"><h3>Off-limits areas</h3><p class="muted">System files, personal folders, SSH keys, browser profiles and Git projects are never deleted.</p></article>
+        <article class="card card--safe"><h3>Protected services</h3><p class="muted">Defender, Windows Update, audio, graphics, network and VPN services are never disabled.</p></article>
+        <article class="card card--safe"><h3>No tracking</h3><p class="muted">No account, no ads and no telemetry. What PC-Purge finds stays on your PC.</p></article>
+      </div>
+      <div class="shots">
+        <img class="shot" loading="lazy" src="storage-en.png" width="1184" height="741" alt="List of findings with safe and review labels">
+        <img class="shot" loading="lazy" src="security-en.png" width="1184" height="741" alt="Security findings, including one marked suspicious">
+      </div>
+      <p class="caption">Screenshots show sample data.</p>
+      <div class="notice"><strong>Good to know:</strong> deleted caches, temporary files and Recycle Bin contents can't be restored, not even with a restore point. The app isn't code-signed, so Windows SmartScreen may show a warning.</div>
+    </div>
+  </section>
+
+  <section class="section cta" id="free">
+    <div class="container">
+      <p class="eyebrow">Freeware</p>
+      <h2>Free forever</h2>
+      <p class="lead">PC-Purge is freeware. You get every feature, for good, with no ads and nothing to unlock.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe">Download PC-Purge.exe</a>
+      </div>
+    </div>
+  </section>
 </main>
-<footer><a href="https://github.com/0xAzurith/PC-Purge">GitHub</a><a href="https://github.com/0xAzurith/PC-Purge/blob/main/LICENSE.md">Terms</a><a href="https://github.com/0xAzurith/PC-Purge/issues">Report a problem</a></footer>
-</div>
+
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <p>© <span id="year">2026</span> PC-Purge</p>
+    <nav aria-label="Links">
+      <ul>
+        <!-- PLATZHALTER: siehe Rücklink im Header -->
+        <li><a href="https://0xazurith.github.io/company-website/">Main site</a></li>
+        <li><a href="https://github.com/0xAzurith/PC-Purge">GitHub</a></li>
+        <li><a href="https://github.com/0xAzurith/PC-Purge/blob/main/LICENSE.md">Terms</a></li>
+        <li><a href="https://github.com/0xAzurith/PC-Purge/issues">Report a problem</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+<script src="main.js"></script>
 </body>
 </html>

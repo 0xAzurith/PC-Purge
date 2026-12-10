@@ -5,6 +5,7 @@
   <p>Windows 10/11 · English & German · single EXE under 1 MB · nothing to install</p>
   <p><a href="https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe"><b>Download PC-Purge.exe</b></a> · <a href="https://0xazurith.github.io/PC-Purge/">Website</a></p>
   <p>Free forever · no ads, no account, no locked features</p>
+  <p>Part of a small family of practical IT tools · <a href="https://0xazurith.github.io/company-website/">Main site</a> <i>(placeholder link – not online yet)</i></p>
 </div>
 
 ![Overview](docs/overview-en.png)
@@ -66,6 +67,11 @@ The EXE is not code-signed, so Windows SmartScreen may show a warning.
 
 PC-Purge is freeware. Every feature is free, permanently and without restrictions. There are no ads and no account, and the app sends no telemetry.
 
+## More tools
+
+PC-Purge is one of several pragmatic IT tools by the same developer. The main site lists all of them:
+**[Main site](https://0xazurith.github.io/company-website/)** – ⚠️ *placeholder link, goes live later.*
+
 ## Build from source
 
 No SDK required. PC-Purge is written in C#/WPF and builds with the compiler included in Windows (.NET Framework 4.8):
@@ -82,6 +88,7 @@ The result is `build\PC-Purge.exe`; `-Test` also runs the automated tests. The b
 | `src/Scanner` | The scanners A–F |
 | `src/UI` | User interface |
 | `tests` | Automated tests and screenshot generator |
+| `docs` | Project website (GitHub Pages), same design as the main site |
 
 PC-Purge is freeware with public source code. See [LICENSE.md](LICENSE.md) for the terms.
 

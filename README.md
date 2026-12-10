@@ -3,12 +3,12 @@
   <h1>PC-Purge</h1>
   <p><b>A small, careful Windows cleaner: it shows you everything first and only touches what you confirm.</b></p>
   <p>Windows 10/11 · English & German · single EXE under 1 MB · nothing to install</p>
-  <p><a href="https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe"><b>Download PC-Purge.exe</b></a> · <a href="https://0xazurith.github.io/PC-Purge/">Website</a></p>
+  <p><a href="https://github.com/0xAzurith/PC-Purge/releases/latest/download/PC-Purge.exe"><b>Download PC-Purge.exe</b></a></p>
   <p>Free forever · no ads, no account, no locked features</p>
-  <p>Part of a small family of practical IT tools · <a href="https://0xazurith.github.io/company-website/">Main site</a> <i>(placeholder link – not online yet)</i></p>
+  <p>Presented with all other tools on the <a href="https://0xazurith.github.io/company-website/">main site</a> <i>(⚠️ placeholder link – not online yet)</i></p>
 </div>
 
-![Overview](docs/overview-en.png)
+![Overview](assets/screenshots/overview-en.png)
 
 ## Features
 
@@ -43,11 +43,11 @@ Switch between **English and German** at any time with the toggle in the top rig
 
 | Findings with risk labels | Security check |
 |---|---|
-| ![Storage](docs/storage-en.png) | ![Security](docs/security-en.png) |
+| ![Storage](assets/screenshots/storage-en.png) | ![Security](assets/screenshots/security-en.png) |
 
 | Action plan before anything happens | German interface |
 |---|---|
-| ![Action plan](docs/confirm-en.png) | ![German](docs/overview-de.png) |
+| ![Action plan](assets/screenshots/confirm-en.png) | ![German](assets/screenshots/overview-de.png) |
 
 *Screenshots show sample data.*
 
@@ -69,7 +69,7 @@ PC-Purge is freeware. Every feature is free, permanently and without restriction
 
 ## More tools
 
-PC-Purge is one of several pragmatic IT tools by the same developer. The main site lists all of them:
+PC-Purge no longer has a website of its own. It is presented together with all other tools by the same developer, with screenshots and a detail page, on the main site:
 **[Main site](https://0xazurith.github.io/company-website/)** – ⚠️ *placeholder link, goes live later.*
 
 ## Build from source
@@ -88,7 +88,7 @@ The result is `build\PC-Purge.exe`; `-Test` also runs the automated tests. The b
 | `src/Scanner` | The scanners A–F |
 | `src/UI` | User interface |
 | `tests` | Automated tests and screenshot generator |
-| `docs` | Project website (GitHub Pages) in English and German, same design as the main site. Texts are in `docs/translations.js` |
+| `assets` | Icon, logo and the screenshots shown here |
 
 PC-Purge is freeware with public source code. See [LICENSE.md](LICENSE.md) for the terms.
 
